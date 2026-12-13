@@ -177,7 +177,6 @@ export function updateFlight(s: CameraState, dt: number): void {
   s.travelIntensity = Math.sin(Math.PI * t) ** 0.7;
 
   s.distance = radius;
-  s.focusTransition = 1;
 
   if (t >= 1) {
     arrive(s, f);

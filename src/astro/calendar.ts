@@ -1,6 +1,10 @@
 /**
  * Calendar dates and their text form, in UTC only: no locale surprises and no
  * Date parsing quirks.
+ *
+ * Dates follow the calendar in use at the time, as Meeus's algorithms do:
+ * Julian up to 1582-10-04, Gregorian from 1582-10-15. That is what history
+ * books, and the ephemerides' sources, write for a date before the reform.
  */
 
 import { MS_PER_DAY } from '../core/constants.ts';
@@ -19,8 +23,7 @@ const p2 = (n: number): string => String(Math.abs(n)).padStart(2, '0');
 const p3 = (n: number): string => String(Math.abs(n)).padStart(3, '0');
 
 /**
- * Julian Date -> proleptic Gregorian UTC calendar fields, via the standard
- * Meeus inverse. Stays exact for dates far outside the range JavaScript's
+ * Julian Date -> UTC calendar fields, via the standard Meeus inverse. Stays exact for dates far outside the range JavaScript's
  * Date handles comfortably.
  */
 export function jdToCalendar(jd: number): CalendarDate {
@@ -59,7 +62,7 @@ export function jdToCalendar(jd: number): CalendarDate {
   return { year, month, day, hour, minute, second, ms };
 }
 
-/** Proleptic Gregorian UTC calendar fields -> Julian Date. */
+/** UTC calendar fields -> Julian Date. */
 export function calendarToJd(c: CalendarDate): number {
   let y = c.year;
   let m = c.month;

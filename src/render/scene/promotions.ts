@@ -136,7 +136,6 @@ export class PromotionLayer {
     // Flat colour now; the surface arrives on a later frame, so approaching a
     // new rock never costs a dropped frame.
     visual.material.uniforms.uMap.value = solidTexture(body.color);
-    visual.material.needsUpdate = true;
     this.attachRelief(visual, body);
     this.attachImagery(visual, body);
     return visual;
@@ -165,7 +164,6 @@ export class PromotionLayer {
         u.uReliefSpanKm.value = relief.maxKm - relief.minKm;
         u.uHasRelief.value = 1;
         target.relief = relief;
-        target.material.needsUpdate = true;
       });
     }
   }
@@ -181,7 +179,6 @@ export class PromotionLayer {
         // The slot may have been reassigned while the texture decoded.
         if (target.body === body) {
           target.material.uniforms.uMap.value = tex;
-          target.material.needsUpdate = true;
         }
       });
     } else {

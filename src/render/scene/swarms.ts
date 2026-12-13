@@ -9,7 +9,6 @@ import { SCENE_UNIT_KM } from '../../core/constants.ts';
 import { buildSwarms } from '../../data/belts.ts';
 import { createSwarmMaterial } from '../materials/swarm.ts';
 import { pointSprite } from '../procedural/sprites.ts';
-import { setViewport } from './geometry.ts';
 
 /**
  * How far the clock may run from the swarm's epoch before the mean anomalies
@@ -99,9 +98,5 @@ export class SwarmLayer {
       m0[i] = m - twoPi * Math.floor(m / twoPi);
     }
     attribute.needsUpdate = true;
-  }
-
-  resize(width: number, height: number): void {
-    setViewport(this.swarmMaterial, width, height);
   }
 }

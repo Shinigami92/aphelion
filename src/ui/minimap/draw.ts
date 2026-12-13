@@ -8,11 +8,8 @@ import { ORBIT_SAMPLES } from './orbit-sampler.ts';
 /** A body as drawn, kept so a click can be matched back to it. */
 export interface Plotted {
   body: SimBody;
-  x: number;
-  y: number;
   screenX: number;
   screenY: number;
-  radius: number;
 }
 
 /** The planet whose Lagrange configuration a given body implies, if any. */
@@ -95,11 +92,8 @@ export function drawLagrange(
 
     plotted.push({
       body: point,
-      x: point.helioKm.x,
-      y: point.helioKm.y,
       screenX: sx,
       screenY: sy,
-      radius: 3,
     });
   }
 }

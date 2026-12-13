@@ -65,6 +65,11 @@ const SKY_TEXTURE = 'sky_milkyway.jpg';
  */
 const SKY_BRIGHTNESS = 0.85;
 
+/** One unit axis of the equatorial frame, expressed in the ecliptic one. */
+function axis(x: number, y: number, z: number): Vec3 {
+  return equatorialToEcliptic({ x, y, z });
+}
+
 /**
  * Rotation from ICRF/J2000 equatorial into ecliptic J2000.
  *
@@ -72,11 +77,6 @@ const SKY_BRIGHTNESS = 0.85;
  * x by the obliquity, so there is exactly one definition of the angle in the
  * codebase and this cannot disagree with the ephemerides.
  */
-/** One unit axis of the equatorial frame, expressed in the ecliptic one. */
-function axis(x: number, y: number, z: number): Vec3 {
-  return equatorialToEcliptic({ x, y, z });
-}
-
 function equatorialToEclipticMatrix(): Matrix4 {
   const ex = axis(1, 0, 0);
   const ey = axis(0, 1, 0);
@@ -124,7 +124,6 @@ export class SkyView {
 
   private diffuse: Mesh;
   private diffuseMaterial: ShaderMaterial;
-  private stars: Points | null = null;
   private starMaterial: ShaderMaterial | null = null;
 
   visible = true;
@@ -149,9 +148,7 @@ export class SkyView {
     this.group.add(this.diffuse);
 
     void whenLoaded(library.load(SKY_TEXTURE), (tex) => {
-      tex.flipY = false;
       this.diffuseMaterial.uniforms.uMap.value = tex;
-      this.diffuseMaterial.needsUpdate = true;
     });
 
     void this.loadCatalogue();
@@ -180,13 +177,7 @@ export class SkyView {
     points.frustumCulled = false;
     // After the deep sky, still before every solid body.
     points.renderOrder = -999;
-    this.stars = points;
     this.group.add(points);
-  }
-
-  /** True once the catalogue has been unpacked and uploaded. */
-  get starsReady(): boolean {
-    return this.stars !== null;
   }
 
   /**
@@ -213,14 +204,5 @@ export class SkyView {
       this.starMaterial.uniforms.uYears.value = (jdTT - J2000_JD) / DAYS_PER_YEAR;
       this.starMaterial.uniforms.uPixelRatio.value = pixelRatio;
     }
-  }
-
-  dispose(): void {
-    this.diffuse.geometry.dispose();
-    this.diffuseMaterial.dispose();
-    if (this.stars) {
-      this.stars.geometry.dispose();
-    }
-    this.starMaterial?.dispose();
   }
 }

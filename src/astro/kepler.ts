@@ -59,9 +59,9 @@ export function wrapPi(x: number): number {
 /**
  * Solve M = E - e sin E for the eccentric anomaly.
  *
- * Newton-Raphson from a Danby-style starting guess. Converges in 3-4 iterations
- * for e < 0.9; for the high-eccentricity comet-like orbits in the scattered
- * disc we fall back to bisection-guarded Newton so it cannot diverge.
+ * Newton-Raphson from a Danby-style starting guess, 3-4 iterations for e < 0.9.
+ * Steps are clamped to one radian so a wild first step on a comet-like orbit
+ * cannot throw it off. Elliptic orbits only (e < 1).
  */
 export function solveEccentricAnomaly(meanAnomaly: number, e: number): number {
   const M = wrapPi(meanAnomaly);

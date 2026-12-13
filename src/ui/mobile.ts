@@ -25,13 +25,7 @@ export interface MobileTab {
   panel: HTMLElement;
 }
 
-export interface MobileShell {
-  readonly active: boolean;
-  /** Close whatever sheet is open. */
-  closeSheet(): void;
-}
-
-class PhoneShell implements MobileShell {
+class PhoneShell {
   private readonly bar = document.createElement('nav');
   private readonly buttons = new Map<string, HTMLButtonElement>();
   private openId: string | null = null;
@@ -56,20 +50,15 @@ class PhoneShell implements MobileShell {
       this.buttons.set(tab.id, button);
       this.bar.append(button);
     }
+  }
 
+  /** Follow the layout query from now on, starting with where it stands. */
+  install(): void {
     const media = window.matchMedia(MOBILE_QUERY);
     this.applyMode(media.matches);
     media.addEventListener('change', (ev) => {
       this.applyMode(ev.matches);
     });
-  }
-
-  get active(): boolean {
-    return this.mobile;
-  }
-
-  closeSheet(): void {
-    this.setOpen(null);
   }
 
   private setOpen(id: string | null): void {
@@ -129,6 +118,6 @@ export function installMobileShell(
   app: HTMLElement,
   tabs: MobileTab[],
   onModeChange: (mobile: boolean) => void,
-): MobileShell {
-  return new PhoneShell(app, tabs, onModeChange);
+): void {
+  new PhoneShell(app, tabs, onModeChange).install();
 }

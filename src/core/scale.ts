@@ -71,10 +71,6 @@ export class ScaleModel {
   /** Where the blend is heading. */
   private target = 1;
 
-  get isExplore(): boolean {
-    return this.target === 1;
-  }
-
   get blendAmount(): number {
     return this.blend;
   }
@@ -100,7 +96,7 @@ export class ScaleModel {
       this.blend = this.target;
       return;
     }
-    // Exponential approach, ~0.6 s to settle.
+    // Exponential approach: most of the way in half a second, settled in under two.
     const k = 1 - Math.exp(-dtSeconds / 0.18);
     this.blend += (this.target - this.blend) * k;
   }

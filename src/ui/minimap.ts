@@ -230,7 +230,7 @@ export class Minimap {
     ctx.beginPath();
     ctx.arc(view.cx, view.cy, view.heliocentric ? 3.5 : 4.5, 0, Math.PI * 2);
     ctx.fill();
-    this.plotted.push({ body: centre, x: 0, y: 0, screenX: view.cx, screenY: view.cy, radius: 4 });
+    this.plotted.push({ body: centre, screenX: view.cx, screenY: view.cy });
   }
 
   private drawBodies(
@@ -265,7 +265,7 @@ export class Minimap {
         ctx.arc(sx, sy, r + 3.5, 0, Math.PI * 2);
         ctx.stroke();
       }
-      this.plotted.push({ body, x: px, y: py, screenX: sx, screenY: sy, radius: r });
+      this.plotted.push({ body, screenX: sx, screenY: sy });
     }
   }
 

@@ -261,9 +261,3 @@ export function planetPosition(key: PlanetKey, jdTT: number, out: Vec3): Vec3 {
   }
   return out;
 }
-
-/** Earth-Moon barycentre, needed when placing the Moon itself. */
-export function earthMoonBarycentre(jdTT: number, out: Vec3): Vec3 {
-  const el = planetElementsAt('earth', jdTT);
-  return positionFromAngles(el.a, el.e, el.inc, el.node, el.argPeri, el.meanAnomaly, out);
-}

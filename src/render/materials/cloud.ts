@@ -2,7 +2,7 @@
 
 import { ShaderMaterial, Texture, Vector3, Vector4 } from 'three';
 import cloudFragmentShader from '../shaders/cloud.frag.glsl?raw';
-import cloudVertexShader from '../shaders/cloud.vert.glsl?raw';
+import cloudVertexShader from '../shaders/shell.vert.glsl?raw';
 import { prepare } from './chunks.ts';
 import { MAX_OCCLUDERS } from './uniforms.ts';
 

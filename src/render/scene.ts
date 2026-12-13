@@ -282,19 +282,10 @@ export class SceneView {
     this.pipeline.resize(width, height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    this.minorPoints.resize(width, height);
-    this.swarms.resize(width, height);
   }
 
   render(camera: PerspectiveCamera): void {
     this.state.camera = camera;
     this.pipeline.render(camera);
-  }
-
-  dispose(): void {
-    this.pipeline.dispose();
-    for (const geo of this.lodGeometries) {
-      geo.dispose();
-    }
   }
 }

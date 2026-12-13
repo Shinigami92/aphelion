@@ -70,9 +70,6 @@ export class CameraState {
   /** Wheel-set multiplier on the free-flight step. See FREE_SPEED_FACTOR_RANGE. */
   freeSpeedFactor = 1;
 
-  /** Smoothed follow of the focus so scale transitions do not snap. */
-  focusTransition = 0;
-
   flight: Flight | null = null;
 
   /** 0 while parked, rising to 1 at the fastest part of a flight. */
@@ -87,9 +84,6 @@ export class CameraState {
 
   /** performance.now() of the last real user input. */
   lastInputAt = -Infinity;
-
-  /** Set when the user changes the view, so the UI can hide hints. */
-  interacted = false;
 
   constructor(aspect: number) {
     this.camera = new PerspectiveCamera(55, aspect, 0.01, 1e9);

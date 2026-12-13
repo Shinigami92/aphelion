@@ -260,11 +260,6 @@ export class RenderPipeline {
     this.composer?.setSize(width, height);
   }
 
-  dispose(): void {
-    this.disposeComposer();
-    this.renderer.dispose();
-  }
-
   /**
    * The composer only frees its own two targets; the passes own theirs (bloom
    * alone holds eleven mip targets), so without this every rebuild — twice at

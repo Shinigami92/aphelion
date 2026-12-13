@@ -7,7 +7,6 @@ import type { Group, ShaderMaterial } from 'three';
 import { BufferAttribute, BufferGeometry, Color, Points } from 'three';
 import { createMinorPointsMaterial } from '../materials/minor-points.ts';
 import { pointSprite } from '../procedural/sprites.ts';
-import { setViewport } from './geometry.ts';
 
 export class MinorPointsLayer {
   private minorPoints: Points<BufferGeometry, ShaderMaterial> | null = null;
@@ -74,9 +73,5 @@ export class MinorPointsLayer {
     points.geometry.getAttribute('aSize').needsUpdate = true;
 
     points.material.uniforms.uPixelRatio.value = this.state.pixelRatio;
-  }
-
-  resize(width: number, height: number): void {
-    setViewport(this.minorPoints?.material, width, height);
   }
 }

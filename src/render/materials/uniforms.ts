@@ -63,23 +63,3 @@ export function occluderSlots(material: ShaderMaterial): Vector4[] | undefined {
   const value: unknown = material.uniforms.uOccluders?.value;
   return isVector4Array(value) ? value : undefined;
 }
-
-/** Push occluder data into a material's uniform array. */
-export function setOccluders(
-  material: ShaderMaterial,
-  occluders: Array<{ x: number; y: number; z: number; radius: number }>,
-): void {
-  const slot = occluderSlots(material);
-  if (slot === undefined) {
-    return;
-  }
-  for (let i = 0; i < MAX_OCCLUDERS; i++) {
-    const dst = slot[i];
-    if (i < occluders.length) {
-      const src = occluders[i];
-      dst.set(src.x, src.y, src.z, src.radius);
-    } else {
-      dst.set(0, 0, 0, 0);
-    }
-  }
-}
