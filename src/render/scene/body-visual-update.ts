@@ -2,6 +2,7 @@
 
 import type { ScaleModel } from '../../core/scale.ts';
 import type { CloudClock } from './clouds.ts';
+import type { EclipseCandidate } from './occluders.ts';
 import type { FrameState } from './state.ts';
 import type { BodyVisual } from './visual.ts';
 import type { BufferGeometry } from 'three';
@@ -13,7 +14,7 @@ import { proceduralSurface } from '../procedural/surface.ts';
 import { shadeRings, shadeRingShadow } from './body-visual-rings.ts';
 import { LOD_SEGMENTS, POLE_AXIS, QUALITY, SHELL_MESH_MARGIN } from './constants.ts';
 import { basisToMatrix } from './geometry.ts';
-import { applyEclipse, applyLighting, sunIntensity } from './lighting.ts';
+import { applyEclipse, applyLighting, bodyOccluders, sunIntensity } from './lighting.ts';
 
 /** What updating a visual needs from the scene. */
 export interface VisualContext {
@@ -108,6 +109,7 @@ function shadeClouds(
   centre: Vector3,
   sunSceneRadius: number,
   ctx: VisualContext,
+  occluders: ReadonlyArray<EclipseCandidate>,
 ): void {
   if (!visual.cloudMaterial) {
     return;
@@ -120,7 +122,7 @@ function shadeClouds(
   // here once forgot the Sun's kilometre position, so the clouds tested the
   // Moon against a Sun parked at the ecliptic pole and stayed white across the
   // 2024 eclipse.
-  applyEclipse(visual.cloudMaterial, visual.body);
+  applyEclipse(visual.cloudMaterial, visual.body, occluders);
   u.uPhaseA.value = ctx.clouds.cloudPhaseA;
   u.uPhaseB.value = ctx.clouds.cloudPhaseB;
   u.uBlend.value = ctx.clouds.cloudBlend;
@@ -132,6 +134,7 @@ function shadeAtmosphere(
   shellRadius: number,
   sunSceneRadius: number,
   ctx: VisualContext,
+  occluders: ReadonlyArray<EclipseCandidate>,
 ): void {
   if (!visual.atmosphereMaterial) {
     return;
@@ -152,7 +155,7 @@ function shadeAtmosphere(
   // The same compressed falloff the surface gets, so a planet's haze is
   // never lit more brightly than the planet it belongs to.
   u.uSunIntensity.value = sunIntensity(body);
-  applyEclipse(visual.atmosphereMaterial, body);
+  applyEclipse(visual.atmosphereMaterial, body, occluders);
 
   // Occlusion depends on which side of the shell the camera is on. Outside,
   // front faces sit in front of the planet and depth-test correctly against
@@ -244,10 +247,18 @@ export function updateBodyVisual(
   tmpVec.set(body.scene.x, body.scene.y, body.scene.z).sub(ctx.state.origin);
   const centre = tmpVec;
 
-  applyLighting(visual.material, body, centre, ctx.state.sunRender, sunSceneRadius);
-  shadeClouds(visual, centre, sunSceneRadius, ctx);
-  shadeAtmosphere(visual, centre, shellRadius, sunSceneRadius, ctx);
+  // Visibility first: most of the ~120 visuals are under a pixel at any
+  // moment and hidden, and nothing hidden needs its shaders fed. Shading them
+  // anyway made the eclipse search the costliest function in the frame.
+  updateDetail(visual, centre, ctx);
+  if (!visual.group.visible) {
+    return;
+  }
+
+  const occluders = bodyOccluders(body);
+  applyLighting(visual.material, body, centre, ctx.state.sunRender, sunSceneRadius, occluders);
+  shadeClouds(visual, centre, sunSceneRadius, ctx, occluders);
+  shadeAtmosphere(visual, centre, shellRadius, sunSceneRadius, ctx, occluders);
   shadeRings(visual, centre, scale, sunSceneRadius, ctx);
   shadeRingShadow(visual, scale, ctx);
-  updateDetail(visual, centre, ctx);
 }

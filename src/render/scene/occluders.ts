@@ -67,6 +67,36 @@ export function canEclipse(body: SimBody, occluder: SimBody): boolean {
 }
 
 /**
+ * The bodies that could ever eclipse `body`, which the tree fixes once built.
+ * Kept per body, because rebuilding it every frame walked all 291 of a Saturn
+ * moon's siblings to find the dozen big enough to matter.
+ */
+const pools = new WeakMap<SimBody, ReadonlyArray<SimBody>>();
+
+function occluderPool(body: SimBody): ReadonlyArray<SimBody> {
+  let pool = pools.get(body);
+  if (pool === undefined) {
+    const list: SimBody[] = [];
+    if (body.parent && body.parent.type !== 'star') {
+      list.push(body.parent);
+    }
+    for (const sibling of body.parent?.children ?? []) {
+      if (sibling !== body && sibling.radiusKm > MIN_OCCLUDER_RADIUS_KM) {
+        list.push(sibling);
+      }
+    }
+    for (const child of body.children) {
+      if (child.radiusKm > MIN_OCCLUDER_RADIUS_KM) {
+        list.push(child);
+      }
+    }
+    pool = list;
+    pools.set(body, pool);
+  }
+  return pool;
+}
+
+/**
  * The occluders to hand `body`'s shaders, largest-looking first, at most
  * `limit` of them.
  *
@@ -79,31 +109,22 @@ export function canEclipse(body: SimBody, occluder: SimBody): boolean {
  * Earth's four slots without ever being able to cover it.
  */
 export function eclipseCandidates(body: SimBody, limit: number): EclipseCandidate[] {
-  const pool: SimBody[] = [];
-  if (body.parent && body.parent.type !== 'star') {
-    pool.push(body.parent);
-  }
-  for (const sibling of body.parent?.children ?? []) {
-    if (sibling !== body && sibling.radiusKm > MIN_OCCLUDER_RADIUS_KM) {
-      pool.push(sibling);
+  const found: Array<EclipseCandidate & { angular: number }> = [];
+  for (const c of occluderPool(body)) {
+    if (!canEclipse(body, c)) {
+      continue;
     }
+    const dx = c.helioKm.x - body.helioKm.x;
+    const dy = c.helioKm.y - body.helioKm.y;
+    const dz = c.helioKm.z - body.helioKm.z;
+    found.push({ body: c, dx, dy, dz, angular: c.radiusKm / Math.max(Math.hypot(dx, dy, dz), 1) });
   }
-  for (const child of body.children) {
-    if (child.radiusKm > MIN_OCCLUDER_RADIUS_KM) {
-      pool.push(child);
-    }
+  if (found.length === 0) {
+    return [];
   }
-
   // Rank by angular radius as seen from this body: the biggest are the only
   // ones that can meaningfully cover the solar disc.
-  return pool
-    .filter((c) => canEclipse(body, c))
-    .map((c) => {
-      const dx = c.helioKm.x - body.helioKm.x;
-      const dy = c.helioKm.y - body.helioKm.y;
-      const dz = c.helioKm.z - body.helioKm.z;
-      return { body: c, dx, dy, dz, angular: c.radiusKm / Math.max(Math.hypot(dx, dy, dz), 1) };
-    })
+  return found
     .toSorted((a, b) => b.angular - a.angular)
     .slice(0, limit)
     .map(({ body: c, dx, dy, dz }) => ({ body: c, dx, dy, dz }));

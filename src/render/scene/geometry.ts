@@ -262,11 +262,18 @@ export function basisToMatrix(basis: Basis, out: Matrix4): Matrix4 {
   );
 }
 
+const poleX = new Vector3();
+const poleY = new Vector3();
+const poleZ = new Vector3();
+const AXIS_X = new Vector3(1, 0, 0);
+const AXIS_Z = new Vector3(0, 0, 1);
+
 /** A rotation whose z axis is `pole` — used for ring planes. */
 export function poleMatrix(pole: { x: number; y: number; z: number }, out: Matrix4): Matrix4 {
-  const z = new Vector3(pole.x, pole.y, pole.z).normalize();
-  const helper = Math.abs(z.z) > 0.95 ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1);
-  const x = new Vector3().crossVectors(helper, z).normalize();
-  const y = new Vector3().crossVectors(z, x);
+  // Scratch vectors: this runs for every ringed body every frame.
+  const z = poleZ.set(pole.x, pole.y, pole.z).normalize();
+  const helper = Math.abs(z.z) > 0.95 ? AXIS_X : AXIS_Z;
+  const x = poleX.crossVectors(helper, z).normalize();
+  const y = poleY.crossVectors(z, x);
   return out.set(x.x, y.x, z.x, 0, x.y, y.y, z.y, 0, x.z, y.z, z.z, 0, 0, 0, 0, 1);
 }

@@ -195,8 +195,12 @@ export function velocityAtTime(el: Elements, jdTT: number, out: Vec3): Vec3 {
  * Samples in eccentric anomaly rather than mean anomaly so eccentric orbits get
  * their vertices concentrated near periapsis, where the curvature is.
  */
-export function sampleOrbit(el: Elements, segments: number, jdTT: number): Float64Array {
-  const pts = new Float64Array(segments * 3);
+export function sampleOrbit(
+  el: Elements,
+  segments: number,
+  jdTT: number,
+  pts: Float64Array = new Float64Array(segments * 3),
+): Float64Array {
   const dt = jdTT - el.epoch;
   const argPeri = el.argPeri + (el.argPeriDot ?? 0) * dt;
   const node = el.node + (el.nodeDot ?? 0) * dt;
