@@ -13,7 +13,7 @@ import { proceduralSurface } from '../procedural/surface.ts';
 import { shadeRings, shadeRingShadow } from './body-visual-rings.ts';
 import { LOD_SEGMENTS, POLE_AXIS, QUALITY, SHELL_MESH_MARGIN } from './constants.ts';
 import { basisToMatrix } from './geometry.ts';
-import { applyLighting, setEclipseUniforms, sunIntensity } from './lighting.ts';
+import { applyEclipse, applyLighting, sunIntensity } from './lighting.ts';
 
 /** What updating a visual needs from the scene. */
 export interface VisualContext {
@@ -112,16 +112,18 @@ function shadeClouds(
   if (!visual.cloudMaterial) {
     return;
   }
-  const body = visual.body;
   const u = visual.cloudMaterial.uniforms;
   vec3Uniform(u, 'uSunPos').copy(ctx.state.sunRender);
   u.uSunRadius.value = sunSceneRadius;
   vec3Uniform(u, 'uBodyCentre').copy(centre);
-  u.uKmPerUnit.value = body.radiusKm / Math.max(body.sceneRadius, 1e-9);
+  // The same eclipse inputs as the ground under the deck. Setting them by hand
+  // here once forgot the Sun's kilometre position, so the clouds tested the
+  // Moon against a Sun parked at the ecliptic pole and stayed white across the
+  // 2024 eclipse.
+  applyEclipse(visual.cloudMaterial, visual.body);
   u.uPhaseA.value = ctx.clouds.cloudPhaseA;
   u.uPhaseB.value = ctx.clouds.cloudPhaseB;
   u.uBlend.value = ctx.clouds.cloudBlend;
-  setEclipseUniforms(visual.cloudMaterial, body);
 }
 
 function shadeAtmosphere(
@@ -150,6 +152,7 @@ function shadeAtmosphere(
   // The same compressed falloff the surface gets, so a planet's haze is
   // never lit more brightly than the planet it belongs to.
   u.uSunIntensity.value = sunIntensity(body);
+  applyEclipse(visual.atmosphereMaterial, body);
 
   // Occlusion depends on which side of the shell the camera is on. Outside,
   // front faces sit in front of the planet and depth-test correctly against

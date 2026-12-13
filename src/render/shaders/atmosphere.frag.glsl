@@ -11,10 +11,15 @@ uniform float uSunIntensity;
 uniform vec3 uRayleigh;
 uniform float uMie;
 uniform float uDensity;
+uniform float uKmPerUnit;
+uniform vec3 uSunPosKm;
+uniform float uSunRadiusKm;
+uniform vec4 uOccluders[MAX_OCCLUDERS];
 
 varying vec3 vWorldPos;
 
 #include <aphelion_ray_sphere>
+#include <aphelion_eclipse>
 
 #include <logdepthbuf_pars_fragment>
 
@@ -44,6 +49,12 @@ const float RADIANCE_TO_UNITS = 3.14159265;
  */
 vec3 toSphere(vec3 v) {
   return v + uPole * dot(v, uPole) * (1.0 / uSquash - 1.0);
+}
+
+// The inverse of toSphere: back to the body's true shape, where the eclipse
+// geometry lives.
+vec3 fromSphere(vec3 v) {
+  return v - uPole * dot(v, uPole) * (1.0 - uSquash);
 }
 
 // Scale height of the visible haze. The shell is five of them.
@@ -140,6 +151,15 @@ void main() {
     float lit = along > 0.0
       ? smoothstep(uPlanetRadius - penumbra, uPlanetRadius + penumbra, perp)
       : 1.0;
+
+    // A moon's shadow darkens the air as well as the ground. Without this
+    // the haze above an umbra stays sunlit and lays a blue veil over the
+    // dark spot the surface shader draws. The occluder slots are empty
+    // unless an eclipse is on (see occluders.ts), so the call costs next to
+    // nothing the rest of the time.
+    if (lit > 0.0) {
+      lit *= eclipseFactor(fromSphere(pos) * uKmPerUnit, uSunPosKm, uSunRadiusKm, uOccluders);
+    }
 
     if (lit > 0.0) {
       inscatter += d * stepH * lit * exp(-tauVertical * (airMass + lightAirMass(pos, L)));

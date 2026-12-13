@@ -1,6 +1,6 @@
 /**
- * Typed uniform access and the eclipse occluder slots shared by the body and
- * cloud materials.
+ * Typed uniform access and the eclipse occluder slots shared by the body,
+ * cloud and atmosphere materials.
  */
 
 import { ShaderMaterial, Texture, Vector2, Vector3, Vector4 } from 'three';

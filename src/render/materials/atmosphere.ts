@@ -1,10 +1,12 @@
 /** Atmospheres, as a single-scattering integration marched in the fragment shader. */
 
-import { AdditiveBlending, FrontSide, ShaderMaterial, Vector3 } from 'three';
-// oxlint-disable-next-line import/no-unassigned-import -- registers the <aphelion_ray_sphere> chunk the fragment shader includes
+import { AdditiveBlending, FrontSide, ShaderMaterial, Vector3, Vector4 } from 'three';
+import { SUN_RADIUS_KM } from '../../core/constants.ts';
+// oxlint-disable-next-line import/no-unassigned-import -- registers the <aphelion_ray_sphere> and <aphelion_eclipse> chunks the fragment shader includes
 import './chunks.ts';
 import atmosphereFragmentShader from '../shaders/atmosphere.frag.glsl?raw';
 import atmosphereVertexShader from '../shaders/atmosphere.vert.glsl?raw';
+import { MAX_OCCLUDERS } from './uniforms.ts';
 
 export interface AtmosphereMaterialOptions {
   planetRadius: number;
@@ -35,7 +37,7 @@ export interface AtmosphereMaterialOptions {
  */
 export function createAtmosphereMaterial(opts: AtmosphereMaterialOptions): ShaderMaterial {
   return new ShaderMaterial({
-    defines: { STEPS: opts.steps ?? 12, LIGHT_STEPS: 4 },
+    defines: { STEPS: opts.steps ?? 12, LIGHT_STEPS: 4, MAX_OCCLUDERS },
     transparent: true,
     depthWrite: false,
     // Flipped per frame by updateVisual: front faces while the camera is
@@ -57,6 +59,14 @@ export function createAtmosphereMaterial(opts: AtmosphereMaterialOptions): Shade
       uRayleigh: { value: new Vector3(...opts.rayleigh) },
       uMie: { value: opts.mie },
       uDensity: { value: opts.density },
+      // Eclipses, in body-centred kilometres like the surface's. See
+      // applyEclipse in render/scene/lighting.ts.
+      uKmPerUnit: { value: 1 },
+      uSunPosKm: { value: new Vector3(0, 0, 1.496e8) },
+      uSunRadiusKm: { value: SUN_RADIUS_KM },
+      uOccluders: {
+        value: Array.from({ length: MAX_OCCLUDERS }, () => new Vector4(0, 0, 0, 0)),
+      },
     },
     vertexShader: atmosphereVertexShader,
     fragmentShader: atmosphereFragmentShader,
