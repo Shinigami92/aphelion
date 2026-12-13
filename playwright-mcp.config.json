@@ -1,0 +1,10 @@
+{
+  "browser": {
+    "launchOptions": {
+      "args": ["--disable-features=Translate", "--lang=en-US"]
+    },
+    "contextOptions": {
+      "locale": "en-US"
+    }
+  }
+}
