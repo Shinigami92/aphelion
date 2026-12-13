@@ -17,28 +17,62 @@
 import type { ProceduralOptions } from './surface-pixels.ts';
 import type { SurfaceReply, SurfaceRequest } from './surface.worker.ts';
 import type { Texture } from 'three';
-import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import {
+  DataTexture,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  NoColorSpace,
+  RepeatWrapping,
+} from 'three';
 import { surfacePixels } from './surface-pixels.ts';
 
 export type { ProceduralOptions } from './surface-pixels.ts';
 
-function albedoTexture(data: Uint8Array, width: number, height: number): Texture {
-  // Left untagged, like every other colour map: body.frag decodes sRGB itself.
-  // An sRGB tag would make the GPU decode it too, because this texture is
-  // swapped into an existing material and never passes through `prepare()`.
+/**
+ * A generated map as a texture. Left untagged, like every other colour map:
+ * body.frag decodes sRGB itself, and an sRGB tag would make the GPU decode it
+ * too, because these are swapped into an existing material and never pass
+ * through `prepare()`. Untagged is also what the relief and normals need.
+ */
+function mapTexture(data: Uint8Array, width: number, height: number, mipmaps: boolean): Texture {
   const texture = new DataTexture(data, width, height);
   texture.wrapS = RepeatWrapping;
   texture.magFilter = LinearFilter;
-  texture.generateMipmaps = true;
-  texture.minFilter = LinearMipmapLinearFilter;
+  texture.generateMipmaps = mipmaps;
+  texture.minFilter = mipmaps ? LinearMipmapLinearFilter : LinearFilter;
+  texture.colorSpace = NoColorSpace;
   // Row 0 of the generated image is the north pole, matching the sphere's v.
   texture.flipY = false;
   texture.needsUpdate = true;
   return texture;
 }
 
+/** A body's synthesised surface, ready to hand to its material. */
+export interface ProceduralSurface {
+  map: Texture;
+  /** Heights, in the relief maps' encoding; sampled at vertices, so no mipmaps. */
+  relief: Texture;
+  minKm: number;
+  maxKm: number;
+  normals: Texture;
+  width: number;
+  height: number;
+}
+
+function surfaceTextures(px: SurfaceReply): ProceduralSurface {
+  return {
+    map: mapTexture(px.data, px.width, px.height, true),
+    relief: mapTexture(px.relief, px.width, px.height, false),
+    minKm: px.minKm,
+    maxKm: px.maxKm,
+    normals: mapTexture(px.normals, px.width, px.height, true),
+    width: px.width,
+    height: px.height,
+  };
+}
+
 /** Surfaces made or being made, by cache key. */
-const surfaces = new Map<string, Promise<Texture>>();
+const surfaces = new Map<string, Promise<ProceduralSurface>>();
 const waiting = new Map<number, (reply: SurfaceReply) => void>();
 let nextId = 0;
 let worker: Worker | null | undefined;
@@ -76,16 +110,16 @@ async function pixels(opts: ProceduralOptions): Promise<SurfaceReply> {
 }
 
 /**
- * Build (and memoise) a procedural albedo map for a body, in the surface
- * worker. The caller keeps showing what it has until the texture arrives.
+ * Build (and memoise) a body's procedural albedo, relief and normal maps, in
+ * the surface worker. The caller keeps showing what it has until they arrive.
  */
 export async function proceduralSurface(
   cacheKey: string,
   opts: ProceduralOptions,
-): Promise<Texture> {
+): Promise<ProceduralSurface> {
   let surface = surfaces.get(cacheKey);
   if (surface === undefined) {
-    surface = pixels(opts).then(({ data, width, height }) => albedoTexture(data, width, height));
+    surface = pixels(opts).then(surfaceTextures);
     surfaces.set(cacheKey, surface);
   }
   return surface;

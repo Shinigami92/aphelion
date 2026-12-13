@@ -8,6 +8,7 @@
  * lands in it, which would look entirely convincing.
  */
 
+import type { ProceduralSurface } from '../procedural/surface.ts';
 import type { TextureLibrary } from '../textures.ts';
 import type { BodyVisual } from './visual.ts';
 import { RELIEF_EXAGGERATION } from '../../data/bodies/relief.ts';
@@ -24,6 +25,7 @@ export function attachRelief(visual: BodyVisual, library: TextureLibrary): void 
   visual.relief = null;
   visual.reliefExaggeration = RELIEF_EXAGGERATION[body.key] ?? 1;
   visual.material.uniforms.uHasRelief.value = 0;
+  visual.material.uniforms.uReliefShading.value = 1;
   const relief = reliefFor(body.key);
   if (!relief) {
     return;
@@ -51,6 +53,8 @@ export function attachSurfaceMap(visual: BodyVisual, library: TextureLibrary): v
   const file = body.textureFile;
   if (!library.available(file)) {
     visual.pendingProcedural = true;
+    // A recycled slot may still carry the last body's synthesised normals.
+    visual.material.uniforms.uHasNormal.value = 0;
     return;
   }
   visual.pendingProcedural = false;
@@ -59,4 +63,29 @@ export function attachSurfaceMap(visual: BodyVisual, library: TextureLibrary): v
       visual.material.uniforms.uMap.value = tex;
     }
   });
+}
+
+/**
+ * Hand a synthesised surface to the visual: albedo, the relief that shapes
+ * it, and the normals that light it. The mesh keeps the sphere's normals,
+ * since the normal map already holds every slope (see `normalMap`).
+ */
+export function attachProceduralSurface(visual: BodyVisual, surface: ProceduralSurface): void {
+  const u = visual.material.uniforms;
+  u.uMap.value = surface.map;
+  u.uNormalMap.value = surface.normals;
+  u.uHasNormal.value = 1;
+  u.uRelief.value = surface.relief;
+  u.uReliefMinKm.value = surface.minKm;
+  u.uReliefSpanKm.value = surface.maxKm - surface.minKm;
+  u.uReliefShading.value = 0;
+  u.uHasRelief.value = 1;
+  visual.relief = {
+    file: '',
+    width: surface.width,
+    height: surface.height,
+    minKm: surface.minKm,
+    maxKm: surface.maxKm,
+    credit: 'synthesised',
+  };
 }

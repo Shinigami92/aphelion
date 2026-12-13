@@ -2,9 +2,10 @@
 
 import type { SurfaceClass, SurfaceProfile } from './surface-class.ts';
 import { clamp255 } from './cache.ts';
-import { generateCraters, stampCraters } from './craters.ts';
+import { generateCraters } from './craters.ts';
 import { mulberry32, SphereNoise } from './noise.ts';
 import { PROFILES } from './surface-class.ts';
+import { encodeRelief, normalMap, reliefHeights } from './surface-relief.ts';
 
 export interface ProceduralOptions {
   /** Base colour, 0xrrggbb. */
@@ -16,7 +17,7 @@ export interface ProceduralOptions {
   seed: number;
 }
 
-/** Texture width chosen from body size; small rocks need very little. */
+/** Texture width chosen from body size. */
 function resolutionFor(radiusKm: number): number {
   if (radiusKm >= 500) {
     return 1024;
@@ -24,10 +25,20 @@ function resolutionFor(radiusKm: number): number {
   if (radiusKm >= 120) {
     return 768;
   }
-  if (radiusKm >= 30) {
-    return 512;
-  }
-  return 256;
+  // Small bodies are the ones the camera gets closest to, filling the screen
+  // at its nearest; 256 texels across showed as blur and stair-stepped rims.
+  return 512;
+}
+
+/**
+ * How many craters a map gets: enough to cover the surface about
+ * `coverage` times over, given the power-law sizes `generateCraters` draws.
+ * The mean of r² for that distribution is min²(1 + 2 ln(max/min)).
+ */
+function craterCount(coverage: number, minAngular: number, maxAngular: number): number {
+  const meanSquare = minAngular ** 2 * (1 + 2 * Math.log(maxAngular / minAngular));
+  // Sphere area 4π over the area of a mean crater, π r².
+  return Math.min(5000, Math.round((4 * coverage) / meanSquare));
 }
 
 /** Pass 1: base albedo mottling. */
@@ -94,18 +105,28 @@ function writeAlbedo(
   }
 }
 
+/** Everything a procedural surface is made of, row 0 at the north pole. */
+export interface SurfacePixels {
+  /** Albedo, RGBA. */
+  data: Uint8Array;
+  width: number;
+  height: number;
+  /** Heights in the relief maps' 16-bit red-green encoding, between minKm and maxKm. */
+  relief: Uint8Array;
+  minKm: number;
+  maxKm: number;
+  /** Tangent-space normals, RGBA. */
+  normals: Uint8Array;
+}
+
 /**
- * Synthesise a body's albedo map as RGBA bytes, row 0 at the north pole.
+ * Synthesise a body's albedo, relief and normal maps.
  *
  * Free of the DOM, so it runs in the surface worker as well as on the page:
  * at 1024 x 512 it took a third of a second, all of it on the main thread,
  * and that was a visible hitch on arriving at any body without imagery.
  */
-export function surfacePixels(opts: ProceduralOptions): {
-  data: Uint8Array;
-  width: number;
-  height: number;
-} {
+export function surfacePixels(opts: ProceduralOptions): SurfacePixels {
   const profile = PROFILES[opts.surface];
   const width = resolutionFor(opts.radiusKm);
   const height = width >> 1;
@@ -113,15 +134,26 @@ export function surfacePixels(opts: ProceduralOptions): {
   const rng = mulberry32(opts.seed);
   const noise = new SphereNoise(rng);
 
-  // Crater count scales with surface area; big bodies also have big basins.
-  const areaFactor = Math.max(0.35, Math.min(3.2, Math.log10(Math.max(2, opts.radiusKm)) / 1.6));
-  const craterCount = Math.round(90 * profile.cratering * areaFactor * (width / 512));
-  const maxAngular = opts.radiusKm > 200 ? 0.28 : 0.55;
-  const craters = generateCraters(rng, craterCount, maxAngular);
+  // Small bodies carry basins up to half their own size (Stickney on Phobos,
+  // Herschel on Mimas); big ones relatively smaller. The smallest crater is a
+  // few texels across, below which it is noise rather than a shape.
+  const maxAngular = opts.radiusKm > 200 ? 0.25 : 0.45;
+  const minAngular = (3.5 * Math.PI * 2) / width;
+  const count = craterCount(1.3 * profile.cratering, minAngular, maxAngular);
+  const craters = generateCraters(rng, count, maxAngular, minAngular);
+
+  const shade = mottle(noise, width, height, opts.radiusKm, profile.contrast);
+  const heights = reliefHeights(
+    noise,
+    rng,
+    craters,
+    { width, height, radiusKm: opts.radiusKm, softness: profile.relief },
+    { shade, ejecta: profile.ejecta },
+  );
+  const { data: relief, minKm, maxKm } = encodeRelief(heights);
+  const normals = normalMap(heights, width, height, opts.radiusKm);
 
   const data = new Uint8Array(width * height * 4);
-  const shade = mottle(noise, width, height, opts.radiusKm, profile.contrast);
-  stampCraters(shade, width, height, craters, maxAngular, profile.ejecta);
   writeAlbedo(data, shade, width, height, opts.color, profile);
-  return { data, width, height };
+  return { data, width, height, relief, minKm, maxKm, normals };
 }
