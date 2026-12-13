@@ -51,6 +51,12 @@ function reliefUniforms(): Record<string, IUniform> {
   return {
     uRelief: { value: null as Texture | null },
     uHasRelief: { value: 0 },
+    /**
+     * 1 to shade from normals differenced off the displaced mesh, 0 to keep the
+     * sphere's and leave the slopes to the normal map. Procedural relief
+     * carries craters far finer than the mesh, so it brings its own normals.
+     */
+    uReliefShading: { value: 1 },
     uReliefMinKm: { value: 0 },
     uReliefSpanKm: { value: 0 },
     /** Model-space displacement per km of elevation, exaggeration included. */

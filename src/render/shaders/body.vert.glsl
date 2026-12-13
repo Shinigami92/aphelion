@@ -6,6 +6,7 @@ varying vec3 vBitangent;
 
 uniform sampler2D uRelief;
 uniform int uHasRelief;
+uniform int uReliefShading;
 uniform float uReliefMinKm;
 uniform float uReliefSpanKm;
 uniform float uReliefScale;
@@ -55,7 +56,9 @@ void main() {
 
   if (uHasRelief == 1) {
     pos = normal * (1.0 + reliefAt(uv));
+  }
 
+  if (uHasRelief == 1 && uReliefShading == 1) {
     // Central differences at the *tessellation's* spacing, not the map's,
     // so the normal describes the surface actually being drawn. Sampling
     // finer than the geometry reads as welcome extra detail right up until

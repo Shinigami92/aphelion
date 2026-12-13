@@ -34,9 +34,9 @@ export type LoadListener = (loaded: number, total: number) => void;
  * or broken, and in that case the caller's stand-in simply stays, so `apply`
  * only ever sees a real texture.
  */
-export async function whenLoaded(
-  pending: Promise<Texture | null>,
-  apply: (tex: Texture) => void,
+export async function whenLoaded<T>(
+  pending: Promise<T | null>,
+  apply: (tex: T) => void,
 ): Promise<void> {
   const tex = await pending;
   if (tex !== null) {

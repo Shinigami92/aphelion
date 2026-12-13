@@ -16,6 +16,7 @@ import { shadeRings, shadeRingShadow } from './body-visual-rings.ts';
 import { LOD_SEGMENTS, POLE_AXIS, QUALITY, SHELL_MESH_MARGIN } from './constants.ts';
 import { basisToMatrix } from './geometry.ts';
 import { applyEclipse, applyLighting, bodyOccluders, sunIntensity } from './lighting.ts';
+import { attachProceduralSurface } from './surface-maps.ts';
 
 /** What updating a visual needs from the scene. */
 export interface VisualContext {
@@ -195,10 +196,10 @@ function synthesiseSurface(visual: BodyVisual): void {
           }),
     seed: seedFromName(body.key),
   });
-  void whenLoaded(surface, (tex) => {
+  void whenLoaded(surface, (synthesised) => {
     // A promoted minor planet's slot may have gone to another body meanwhile.
     if (visual.body === body) {
-      visual.material.uniforms.uMap.value = tex;
+      attachProceduralSurface(visual, synthesised);
     }
   });
 }
