@@ -12,7 +12,12 @@
  * canvas all keep working with no second implementation to keep in step.
  */
 
-export const MOBILE_QUERY = '(max-width: 880px)';
+/**
+ * Narrow screens, plus touch screens too short for the side panels: a phone
+ * held sideways is often wider than 880 px (932 x 430 for the largest
+ * iPhones), and the desktop layout cannot fit its panels into 430 px of height.
+ */
+export const MOBILE_QUERY = '(max-width: 880px), (max-height: 500px) and (pointer: coarse)';
 
 export interface MobileTab {
   id: string;

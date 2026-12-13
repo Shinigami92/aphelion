@@ -16,6 +16,7 @@ import {
   formatHours,
   formatLightTime,
   formatMass,
+  formatScientific,
 } from './format.ts';
 
 /** Label, value, and whether the value may wrap. A row with an empty value is skipped. */
@@ -44,7 +45,7 @@ export function lagrangePhysicalRows(body: SimBody): FactRow[] {
         : 'stable — material collects and stays',
       true,
     ],
-    ['Mass ratio', `μ = ${info.massRatio.toExponential(3)}`],
+    ['Mass ratio', `μ = ${formatScientific(info.massRatio, 3)}`],
     [`Hill radius of ${planet.name}`, formatDistance(info.hillKm)],
   ];
 }
@@ -155,7 +156,7 @@ export function orbitRows(body: SimBody): FactRow[] {
     rows.push(
       ['Semi-major axis', formatDistance(elements.a)],
       ['Eccentricity', elements.e.toFixed(5)],
-      ['Inclination', `${((elements.i * 180) / Math.PI).toFixed(3)}°`],
+      ['Inclination', `${fmt((elements.i * 180) / Math.PI, 3)}°`],
       ['Periapsis', formatDistance(elements.a * (1 - elements.e))],
       ['Apoapsis', formatDistance(elements.a * (1 + elements.e))],
     );

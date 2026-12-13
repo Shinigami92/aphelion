@@ -56,6 +56,22 @@ export function moonMeta(moon: SimBody, sort: MoonSort): string {
   return a === undefined ? '' : formatDistance(a);
 }
 
+/** The key of a minor-planet family's row: its members share their subtitle. */
+export const familyKey = (subtitle: string): string => `family:${subtitle}`;
+
+/**
+ * The row to expand so that `body` gets a row of its own: its planet for a
+ * moon or a Lagrange point, its dynamical family for a minor planet. Minor
+ * planets hang off the Sun in the tree but are listed by family, so expanding
+ * the parent, as for everything else, never showed them.
+ */
+export function revealKey(body: SimBody): string | null {
+  if (body.type === 'asteroid') {
+    return familyKey(body.subtitle);
+  }
+  return body.parent?.key ?? null;
+}
+
 export function moonCount(body: SimBody): string {
   const n = body.children.filter((c) => c.type === 'moon').length;
   return n ? `${n} moon${n === 1 ? '' : 's'}` : '';

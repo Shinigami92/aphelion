@@ -263,8 +263,8 @@ export class Minimap {
     if (focus.type === 'moon') {
       return focus.parent ?? this.system.sun;
     }
-    // A planet with moons shows its own system once you are close enough to it;
-    // otherwise the whole solar system is more useful.
+    // Everything else, a planet included, gets the whole solar system: the 3D
+    // view is already framing the planet and its moons.
     return this.system.sun;
   }
 

@@ -52,34 +52,62 @@ export const GROUP_LABEL: Record<string, string> = {
 };
 
 /** Roman numeral designations, for satellite subtitles. */
-const ROMAN = [
-  '',
-  'I',
-  'II',
-  'III',
-  'IV',
-  'V',
-  'VI',
-  'VII',
-  'VIII',
-  'IX',
-  'X',
-  'XI',
-  'XII',
-  'XIII',
-  'XIV',
-  'XV',
-  'XVI',
-  'XVII',
-  'XVIII',
-  'XIX',
-  'XX',
+const ROMAN: ReadonlyArray<[number, string]> = [
+  [1000, 'M'],
+  [900, 'CM'],
+  [500, 'D'],
+  [400, 'CD'],
+  [100, 'C'],
+  [90, 'XC'],
+  [50, 'L'],
+  [40, 'XL'],
+  [10, 'X'],
+  [9, 'IX'],
+  [5, 'V'],
+  [4, 'IV'],
+  [1, 'I'],
 ];
 
-export function romanFor(code: number): string {
-  // NAIF satellite codes are <planet><index>, e.g. 501 = Jupiter I.
+/** A positive integer as a Roman numeral. */
+export function toRoman(n: number): string {
+  let rest = Math.floor(n);
+  let out = '';
+  for (const [value, numeral] of ROMAN) {
+    while (rest >= value) {
+      out += numeral;
+      rest -= value;
+    }
+  }
+  return out;
+}
+
+/**
+ * A satellite's IAU number as a Roman numeral, or null if it has none yet.
+ *
+ * NAIF codes a numbered moon as <planet><number>, so 501 is Jupiter I and 572
+ * is Jupiter LXXII. A moon with only a provisional designation gets a
+ * five-digit code instead (55501 is S/2003 J 2, 65xxx are Saturn's), whose
+ * last digits are a running count, not a number the IAU has given. Reading
+ * them as one called S/2003 J 2 "Jupiter I".
+ */
+export function romanFor(code: number): string | null {
+  if (code >= 1000) {
+    return null;
+  }
   const index = code % 100;
-  return index > 0 && index < ROMAN.length ? ROMAN[index] : String(index);
+  return index > 0 ? toRoman(index) : null;
+}
+
+/**
+ * The name a satellite is shown under.
+ *
+ * JPL's tables spell provisional designations with underscores, S2003_J_2 or
+ * S2023_U1, where the IAU writes S/2003 J 2. The raw name stays the body's key
+ * (`moon:S2003_J_2`), so links shared before this change still resolve.
+ */
+export function satelliteName(raw: string): string {
+  const provisional = /^S(\d{4})_([A-Z])_?(\d+)$/u.exec(raw);
+  return provisional ? `S/${provisional[1]} ${provisional[2]} ${provisional[3]}` : raw;
 }
 
 /**

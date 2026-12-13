@@ -2,8 +2,44 @@
 
 import { AU_KM } from '../../core/constants.ts';
 
-export const fmt = (value: number, digits = 0): string =>
-  value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+/**
+ * Fixed decimals with thousands separators.
+ *
+ * A value that rounds to zero is written as zero, without a sign: JPL gives
+ * Earth's inclination to the ecliptic of J2000 as −0.0000153°, which
+ * `toLocaleString` would show as "-0.000°".
+ */
+export function fmt(value: number, digits = 0): string {
+  const rounded = Number(value.toFixed(digits)) === 0 ? 0 : value;
+  return rounded.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+}
+
+const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+
+/** Integer exponent in superscript digits, with a true minus sign. */
+function superscript(n: number): string {
+  const digits = String(Math.abs(n)).replaceAll(/\d/gu, (d) => SUPERSCRIPT[Number(d)]);
+  return n < 0 ? `⁻${digits}` : digits;
+}
+
+/**
+ * Scientific notation as written on paper, `5.683 × 10²⁶`, rather than the
+ * `5.683e+26` of `toExponential`. The mantissa always lies in [1, 10): fixed
+ * steps of 10³ used to give Saturn "568.340 × 10²⁴ kg".
+ */
+export function formatScientific(value: number, digits = 3): string {
+  if (value === 0 || !Number.isFinite(value)) {
+    return fmt(value, digits);
+  }
+  // toExponential does the rounding, including the carry that turns
+  // 9.9996 into 1.000 × 10¹ instead of 10.000 × 10⁰.
+  const [mantissa, exponent] = value.toExponential(digits).split('e');
+  const sign = mantissa.startsWith('-') ? '−' : '';
+  return `${sign}${mantissa.replace('-', '')} × 10${superscript(Number(exponent))}`;
+}
 
 /** Distance with a unit that suits its magnitude. */
 export function formatDistance(km: number): string {
@@ -18,25 +54,15 @@ export function formatDistance(km: number): string {
     return `${fmt(km, 0)} km`;
   }
   if (abs < 0.05 * AU_KM) {
-    return `${fmt(km / 1000, 0)} thousand km`;
+    // Not "thousand km", which reads "1,000 thousand km" right where this
+    // branch starts.
+    return `${fmt(km / 1_000_000, 3)} million km`;
   }
   return `${fmt(km / AU_KM, abs / AU_KM < 10 ? 4 : 3)} AU`;
 }
 
 export function formatMass(kg: number): string {
-  if (kg >= 1e27) {
-    return `${(kg / 1e27).toFixed(3)} × 10²⁷ kg`;
-  }
-  if (kg >= 1e24) {
-    return `${(kg / 1e24).toFixed(3)} × 10²⁴ kg`;
-  }
-  if (kg >= 1e21) {
-    return `${(kg / 1e21).toFixed(3)} × 10²¹ kg`;
-  }
-  if (kg >= 1e18) {
-    return `${(kg / 1e18).toFixed(3)} × 10¹⁸ kg`;
-  }
-  return `${kg.toExponential(3)} kg`;
+  return `${formatScientific(kg, 3)} kg`;
 }
 
 export function formatDuration(days: number): string {

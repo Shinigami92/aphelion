@@ -33,7 +33,12 @@ export function startBoot(
   const bootFill = need('boot-fill');
   const bootStatus = need('boot-status');
 
-  bootStatus.textContent = `${system.bodies.length} bodies · 459 satellites · 221 minor planets`;
+  // Counted from the tree, not written out: a catalogue refresh adds moons.
+  bootStatus.textContent = [
+    `${system.bodies.length} bodies`,
+    `${system.ofType('moon').length} satellites`,
+    `${system.ofType('asteroid').length} minor planets`,
+  ].join(' · ');
 
   void library.preload(BOOT_TEXTURES);
 
@@ -44,6 +49,9 @@ export function startBoot(
     }
     booted = true;
     bootEl.classList.add('boot--done');
+    // Out of the accessibility tree now, not when the fade ends: a screen
+    // reader should not read "loading imagery" over a scene that is ready.
+    bootEl.setAttribute('aria-hidden', 'true');
     setTimeout(() => {
       bootEl.style.display = 'none';
     }, 800);
