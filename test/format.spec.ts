@@ -2,7 +2,15 @@
 
 import { describe, expect, it } from 'vitest';
 import { AU_KM } from '../src/core/constants.ts';
-import { fmt, formatDistance, formatMass, formatScientific } from '../src/ui/panels/format.ts';
+import {
+  fmt,
+  formatDistance,
+  formatDuration,
+  formatHours,
+  formatLightTime,
+  formatMass,
+  formatScientific,
+} from '../src/ui/panels/format.ts';
 
 describe('fmt', () => {
   it('groups thousands and fixes the decimals', () => {
@@ -67,5 +75,38 @@ describe('formatDistance', () => {
     expect(formatDistance(1_468_000)).toBe('1.468 million km');
     // The branch boundary, which used to read "1,000 thousand km".
     expect(formatDistance(1_000_000)).toBe('1.000 million km');
+  });
+});
+
+describe('formatDuration', () => {
+  it('picks minutes, hours, days or years by length', () => {
+    expect(formatDuration(0.02)).toBe('28.8 min');
+    expect(formatDuration(0.31891)).toBe('7.65 hours');
+    expect(formatDuration(27.321661)).toBe('27.322 days');
+    expect(formatDuration(686.98)).toBe('686.98 days');
+    expect(formatDuration(4332.59)).toBe('11.86 years');
+  });
+
+  it('writes a negative duration with a true minus sign', () => {
+    expect(formatDuration(-5.877)).toBe('−5.877 days');
+  });
+});
+
+describe('formatHours', () => {
+  it('keeps short days in hours and long ones in days, marking retrograde spin', () => {
+    expect(formatHours(23.9345)).toBe('23.935 h');
+    expect(formatHours(-5832.5)).toBe('243.02 days (retrograde)');
+  });
+});
+
+describe('formatLightTime', () => {
+  it('gives the Moon 1.3 light-seconds and the Sun about 8.3 light-minutes', () => {
+    expect(formatLightTime(384_400)).toBe('1.3 s');
+    expect(formatLightTime(149_597_870.7)).toBe('8.3 min');
+  });
+
+  it('switches to hours, then days, at the outer system and beyond', () => {
+    expect(formatLightTime(4.5e9)).toBe('4.17 h');
+    expect(formatLightTime(1.5e11)).toBe('5.79 days');
   });
 });
