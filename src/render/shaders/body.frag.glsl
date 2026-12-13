@@ -15,6 +15,7 @@ uniform vec3 uRimColor;
 uniform float uRimStrength;
 uniform float uShininess;
 uniform float uAmbient;
+uniform float uRegolith;
 
 uniform int uRingEnabled;
 uniform sampler2D uRingTex;
@@ -63,6 +64,23 @@ void main() {
   float sunAng = uSunRadius / dSun;
   float ndl = dot(N, L);
   float diffuse = clamp((ndl + sunAng) / (1.0 + sunAng), 0.0, 1.0);
+
+  // Airless bodies are covered in dust that scatters mostly back the way the
+  // light came, and a Lambertian sphere is the wrong model for them: the full
+  // Moon is a flat disc, not a ball darkening to its edge. McEwen's
+  // lunar-Lambert law blends Lommel-Seeliger, 2mu0 / (mu0 + mu), into Lambert
+  // by a weight that falls with the phase angle, and the opposition surge adds
+  // the brightening seen with the Sun straight behind the viewer, where every
+  // grain hides its own shadow.
+  if (uRegolith > 0.0) {
+    float mu = max(dot(N, V), 0.0);
+    float phase = acos(clamp(dot(L, V), -1.0, 1.0));
+    float deg = degrees(phase);
+    float weight = clamp(1.0 + deg * (-0.019 + deg * (2.42e-4 - 1.46e-6 * deg)), 0.0, 1.0);
+    float seeliger = min(2.0, 2.0 * diffuse / (diffuse + mu + 1e-4));
+    float surge = 1.0 + 0.4 / (1.0 + tan(phase * 0.5) / 0.05);
+    diffuse = mix(diffuse, seeliger, weight * uRegolith) * mix(1.0, surge, uRegolith);
+  }
 
   // Convert this surface point into body-centred kilometres. The body is
   // uniformly scaled, so one factor suffices.

@@ -1,4 +1,7 @@
-/** Which kind of surface a body gets, and how each kind is tuned. */
+/**
+ * How each kind of surface is cratered and frosted. Colour and brightness are
+ * not here: they come from the body's albedo and type (see surface-look.ts).
+ */
 
 export type SurfaceClass = 'rocky' | 'icy' | 'dark' | 'sulfurous' | 'metallic';
 
@@ -16,8 +19,6 @@ export interface SurfaceProfile {
   relief: number;
   /** Polar frost brightening, 0-1. */
   polarFrost: number;
-  /** Extra tint applied multiplicatively. */
-  tint: [number, number, number];
 }
 
 export const PROFILES: Record<SurfaceClass, SurfaceProfile> = {
@@ -27,7 +28,6 @@ export const PROFILES: Record<SurfaceClass, SurfaceProfile> = {
     ejecta: 0.35,
     relief: 1,
     polarFrost: 0.0,
-    tint: [1, 0.97, 0.93],
   },
   icy: {
     cratering: 0.75,
@@ -35,7 +35,6 @@ export const PROFILES: Record<SurfaceClass, SurfaceProfile> = {
     ejecta: 0.55,
     relief: 0.75,
     polarFrost: 0.35,
-    tint: [0.95, 0.98, 1.02],
   },
   dark: {
     cratering: 1.15,
@@ -43,7 +42,6 @@ export const PROFILES: Record<SurfaceClass, SurfaceProfile> = {
     ejecta: 0.15,
     relief: 1,
     polarFrost: 0.0,
-    tint: [0.85, 0.83, 0.8],
   },
   sulfurous: {
     cratering: 0.1,
@@ -51,7 +49,6 @@ export const PROFILES: Record<SurfaceClass, SurfaceProfile> = {
     ejecta: 0.1,
     relief: 0.3,
     polarFrost: 0.0,
-    tint: [1.1, 0.95, 0.55],
   },
   metallic: {
     cratering: 0.9,
@@ -59,31 +56,5 @@ export const PROFILES: Record<SurfaceClass, SurfaceProfile> = {
     ejecta: 0.3,
     relief: 1,
     polarFrost: 0.0,
-    tint: [1.0, 0.95, 0.88],
   },
 };
-
-/** Pick a surface class from what we know about a body. */
-export function classifySurface(opts: {
-  parentKey?: string | null;
-  name?: string;
-  radiusKm: number;
-  isMoon: boolean;
-}): SurfaceClass {
-  const { parentKey, radiusKm, isMoon } = opts;
-  if (!isMoon) {
-    return radiusKm > 300 ? 'rocky' : 'dark';
-  }
-  // Satellites of the ice giants and the outer Saturnian system are ice-rich;
-  // the captured irregulars are carbonaceous and very dark.
-  if (parentKey === 'saturn' || parentKey === 'uranus' || parentKey === 'neptune') {
-    return radiusKm > 60 ? 'icy' : 'dark';
-  }
-  if (parentKey === 'jupiter') {
-    return radiusKm > 80 ? 'rocky' : 'dark';
-  }
-  if (parentKey === 'pluto') {
-    return 'icy';
-  }
-  return radiusKm > 40 ? 'rocky' : 'dark';
-}

@@ -92,6 +92,11 @@ export function createBodyMaterial(opts: BodyMaterialOptions): ShaderMaterial {
     uRimStrength: { value: opts.rimColor ? (opts.rimStrength ?? 1) : 0 },
     uShininess: { value: opts.shininess ?? 60 },
     uAmbient: { value: 0.006 },
+    /**
+     * How much of the lighting follows regolith photometry rather than
+     * Lambert's law, 0-1: 0 for bodies with air, near 1 for dark dust.
+     */
+    uRegolith: { value: 0 },
     ...ringShadowUniforms(),
     ...reliefUniforms(),
   };
