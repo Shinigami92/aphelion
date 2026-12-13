@@ -61,7 +61,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "msdf-bmfont-xml": "2.8.0",
     "npm-run-all2": "9.1.0",
-    "oxfmt": "0.70.0",
+    "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2",
