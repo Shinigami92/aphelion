@@ -11,6 +11,7 @@ import { vec2Uniform, vec3Uniform } from '../materials/uniforms.ts';
 import { seedFromName } from '../procedural/noise.ts';
 import { classifySurface } from '../procedural/surface-class.ts';
 import { proceduralSurface } from '../procedural/surface.ts';
+import { whenLoaded } from '../textures.ts';
 import { shadeRings, shadeRingShadow } from './body-visual-rings.ts';
 import { LOD_SEGMENTS, POLE_AXIS, QUALITY, SHELL_MESH_MARGIN } from './constants.ts';
 import { basisToMatrix } from './geometry.ts';
@@ -179,7 +180,7 @@ function shadeAtmosphere(
 function synthesiseSurface(visual: BodyVisual): void {
   const body = visual.body;
   visual.pendingProcedural = false;
-  visual.material.uniforms.uMap.value = proceduralSurface(`body:${body.key}`, {
+  const surface = proceduralSurface(`body:${body.key}`, {
     color: body.color,
     radiusKm: body.radiusKm,
     surface:
@@ -193,7 +194,13 @@ function synthesiseSurface(visual: BodyVisual): void {
           }),
     seed: seedFromName(body.key),
   });
-  visual.material.needsUpdate = true;
+  void whenLoaded(surface, (tex) => {
+    // A promoted minor planet's slot may have gone to another body meanwhile.
+    if (visual.body === body) {
+      visual.material.uniforms.uMap.value = tex;
+      visual.material.needsUpdate = true;
+    }
+  });
 }
 
 /** Level of detail from apparent size. */

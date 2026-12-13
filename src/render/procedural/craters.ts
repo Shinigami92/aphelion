@@ -67,15 +67,21 @@ function craterShade(
   return value * (1 + ejecta * cr.bright * f * f * 0.6);
 }
 
-function stampCrater(
-  shade: Float32Array,
-  width: number,
-  height: number,
-  cr: Crater,
-  maxAngular: number,
-  ejecta: number,
-): void {
+/** The surface grid a crater is stamped into, with its column trig precomputed. */
+interface Grid {
+  shade: Float32Array;
+  width: number;
+  height: number;
+  cosLon: Float64Array;
+  sinLon: Float64Array;
+}
+
+function stampCrater(grid: Grid, cr: Crater, maxAngular: number, ejecta: number): void {
+  const { shade, width, height, cosLon, sinLon } = grid;
   const reach = cr.radius * 2.1;
+  // Compared against the dot product, so the arccosine is only taken for the
+  // pixels the crater actually marks; most of its bounding box lies outside.
+  const cosReach = Math.cos(reach);
   const latC = Math.asin(Math.max(-1, Math.min(1, cr.z)));
   let lonC = Math.atan2(cr.y, cr.x);
   if (lonC < 0) {
@@ -101,15 +107,12 @@ function stampCrater(
     const last = Math.min(Math.ceil(iCentre + iSpan), first + width - 1);
     for (let ii = first; ii <= last; ii++) {
       const i = ((ii % width) + width) % width;
-      const lon = ((i + 0.5) / width) * Math.PI * 2;
-      const dotp = cosLat * Math.cos(lon) * cr.x + cosLat * Math.sin(lon) * cr.y + sinLat * cr.z;
-      if (dotp <= 0) {
-        continue; // far hemisphere
-      }
-      const ang = Math.acos(Math.min(1, dotp));
-      if (ang > reach) {
+      const dotp = cosLat * cosLon[i] * cr.x + cosLat * sinLon[i] * cr.y + sinLat * cr.z;
+      // Far hemisphere, or beyond the crater's reach.
+      if (dotp <= 0 || dotp < cosReach) {
         continue;
       }
+      const ang = Math.acos(Math.min(1, dotp));
 
       const t = ang / cr.radius;
       const idx = j * width + i;
@@ -135,7 +138,17 @@ export function stampCraters(
   maxAngular: number,
   ejecta: number,
 ): void {
+  // Every crater reads the same columns: a sine and a cosine per pixel per
+  // crater was most of the time a surface took to make.
+  const cosLon = new Float64Array(width);
+  const sinLon = new Float64Array(width);
+  for (let i = 0; i < width; i++) {
+    const lon = ((i + 0.5) / width) * Math.PI * 2;
+    cosLon[i] = Math.cos(lon);
+    sinLon[i] = Math.sin(lon);
+  }
+  const grid: Grid = { shade, width, height, cosLon, sinLon };
   for (const cr of craters) {
-    stampCrater(shade, width, height, cr, maxAngular, ejecta);
+    stampCrater(grid, cr, maxAngular, ejecta);
   }
 }
