@@ -282,9 +282,9 @@ function frame(now: number): void {
   range.update();
   infoPanel.update(system, current, range.km, range.radii);
 
-  // A folded panel keeps its canvas laid out behind the header, so the collapsed
-  // flag — not the element's size — is what says the drawing would be unseen.
-  if (!layout.minimapPanel.collapsed && now - lastMinimapAt >= MINIMAP_INTERVAL_MS) {
+  // A folded panel or a closed phone sheet keeps its canvas laid out, so its
+  // flags — not the element's size — are what say the drawing would be unseen.
+  if (minimap.shown && now - lastMinimapAt >= MINIMAP_INTERVAL_MS) {
     lastMinimapAt = now;
     minimap.update(current, selected, scene.toggles.lagrange);
   }

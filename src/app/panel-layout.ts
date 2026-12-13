@@ -25,12 +25,6 @@ export class PanelLayout {
    */
   mobile = false;
 
-  /**
-   * The orrery's handle is held separately: folding the map away is what the view
-   * panel's checkbox used to do, and the frame loop asks this whether the map is
-   * worth redrawing.
-   */
-  readonly minimapPanel: Collapsible;
   private readonly collapsibles: Collapsible[];
 
   constructor(panels: {
@@ -60,17 +54,11 @@ export class PanelLayout {
     // the view panel changes its height, which the ResizeObserver above already
     // watches, so the browser panel's lower bound follows on its own.
 
-    this.minimapPanel = makeCollapsible(
-      need('minimap'),
-      minimap.head,
-      minimap.body,
-      'the orrery map',
-    );
     this.collapsibles = [
       makeCollapsible(need('time-panel'), timePanel.head, timePanel.body, 'the time controls'),
       makeCollapsible(need('browser'), browser.head, browser.body, 'the body browser'),
       makeCollapsible(need('info'), infoPanel.head, infoPanel.body, 'the body details'),
-      this.minimapPanel,
+      makeCollapsible(need('minimap'), minimap.head, minimap.body, 'the orrery map'),
       makeCollapsible(need('toggles'), togglePanel.head, togglePanel.body, 'the view options'),
     ];
 

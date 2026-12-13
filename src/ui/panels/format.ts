@@ -3,6 +3,25 @@
 import { AU_KM } from '../../core/constants.ts';
 
 /**
+ * One formatter per digit count, built on first use. `toLocaleString` builds
+ * a fresh one on every call, and the live readouts call it dozens of times a
+ * frame.
+ */
+const formatters = new Map<number, Intl.NumberFormat>();
+
+function formatter(digits: number): Intl.NumberFormat {
+  let found = formatters.get(digits);
+  if (found === undefined) {
+    found = new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    });
+    formatters.set(digits, found);
+  }
+  return found;
+}
+
+/**
  * Fixed decimals with thousands separators.
  *
  * A value that rounds to zero is written as zero, without a sign: JPL gives
@@ -11,10 +30,7 @@ import { AU_KM } from '../../core/constants.ts';
  */
 export function fmt(value: number, digits = 0): string {
   const rounded = Number(value.toFixed(digits)) === 0 ? 0 : value;
-  return rounded.toLocaleString('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
+  return formatter(digits).format(rounded);
 }
 
 const SUPERSCRIPT = '⁰¹²³⁴⁵⁶⁷⁸⁹';

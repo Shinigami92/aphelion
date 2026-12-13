@@ -19,6 +19,7 @@ import { AU_KM } from '../core/constants.ts';
 import { drawLagrange, drawOrbit, formatShort, gridStepAu, moonGridStep } from './minimap/draw.ts';
 import { OrbitSampler } from './minimap/orbit-sampler.ts';
 import { MinimapZoom } from './minimap/zoom.ts';
+import { panelShown, setText } from './panels/dom.ts';
 
 /** Where and how big the plan is drawn this frame. */
 interface PlanView {
@@ -48,7 +49,7 @@ export class Minimap {
   body!: HTMLElement;
 
   constructor(
-    host: HTMLElement,
+    private host: HTMLElement,
     private system: SolarSystem,
     private onSelect: (body: SimBody) => void,
   ) {
@@ -90,6 +91,11 @@ export class Minimap {
     this.zoom = new MinimapZoom(this.canvas);
   }
 
+  /** Whether the map is on screen: neither folded nor a closed phone sheet. */
+  get shown(): boolean {
+    return panelShown(this.host, this.body);
+  }
+
   /** Called each frame; cheap enough at this size. */
   update(focus: SimBody, selected: SimBody | null, showLagrange = false): void {
     const size = this.prepareCanvas();
@@ -115,7 +121,7 @@ export class Minimap {
       heliocentric,
     };
 
-    this.titleContext.textContent = heliocentric ? 'heliocentric' : host.name;
+    setText(this.titleContext, heliocentric ? 'heliocentric' : host.name);
     this.plotted = [];
 
     this.drawGrid(view);
@@ -138,7 +144,7 @@ export class Minimap {
     const spanLabel = heliocentric
       ? `${(this.span / AU_KM).toFixed(this.span / AU_KM < 10 ? 2 : 1)} AU radius`
       : `${formatShort(this.span)} km radius`;
-    this.footer.textContent = `${spanLabel} · looking down the ecliptic`;
+    setText(this.footer, `${spanLabel} · looking down the ecliptic`);
   }
 
   /** Match a click on the map to the nearest plotted body. */
@@ -171,9 +177,14 @@ export class Minimap {
     if (width === 0 || height === 0) {
       return null;
     }
-    if (this.canvas.width !== width * dpr || this.canvas.height !== height * dpr) {
-      this.canvas.width = width * dpr;
-      this.canvas.height = height * dpr;
+    // The backing store holds whole pixels: at a fractional ratio such as
+    // 1.25 the unrounded product never matched what the canvas kept, so every
+    // redraw reallocated it.
+    const backingWidth = Math.round(width * dpr);
+    const backingHeight = Math.round(height * dpr);
+    if (this.canvas.width !== backingWidth || this.canvas.height !== backingHeight) {
+      this.canvas.width = backingWidth;
+      this.canvas.height = backingHeight;
     }
 
     const ctx = this.ctx;

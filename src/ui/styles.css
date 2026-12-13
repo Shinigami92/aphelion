@@ -902,8 +902,10 @@ input[type='range']::-webkit-slider-thumb {
   margin: 0;
   border: 0;
   color: inherit;
-  background: rgba(4, 6, 10, 0.86);
-  backdrop-filter: blur(8px);
+  /* No backdrop blur: the scene keeps rendering behind the dialog, so a
+     full-screen blur was redone every frame for a picture this dark wash
+     already all but hides. */
+  background: rgba(4, 6, 10, 0.9);
   padding: 32px;
 }
 

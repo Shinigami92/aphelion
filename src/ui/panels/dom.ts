@@ -20,3 +20,24 @@ export const el = <K extends keyof HTMLElementTagNameMap>(
   }
   return node;
 };
+
+/**
+ * Set an element's text only if it differs. Assigning the same string still
+ * replaces the text node, which costs a style recalculation and clears any
+ * text selection the reader has made in it.
+ */
+export function setText(node: HTMLElement, text: string): void {
+  if (node.textContent !== text) {
+    node.textContent = text;
+  }
+}
+
+/**
+ * Whether a panel's body can be seen. Both layouts mark what they hide as
+ * inert, so that Tab skips it: folding a panel makes its body inert, and the
+ * phone layout makes a closed sheet's whole panel inert. Reading the flags
+ * forces no layout, unlike measuring the element.
+ */
+export function panelShown(panel: HTMLElement, body: HTMLElement): boolean {
+  return !panel.inert && !body.inert;
+}
