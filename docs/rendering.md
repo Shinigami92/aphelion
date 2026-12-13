@@ -2,9 +2,11 @@
 
 - **Analytic shadows, no shadow maps.** Shadow maps cannot span from a ring
   particle to Neptune. Eclipses are solved in closed form — each body is handed
-  its four most significant occluders and computes the exact circle-circle
-  overlap of the Sun's disc, which is why you get real penumbras, and why annular
-  and total eclipses differ correctly. Saturn's rings shadow the planet and the
+  up to four occluders that can actually shadow it at that moment and computes
+  the exact circle-circle overlap of the Sun's disc, which is why you get real
+  penumbras, and why annular and total eclipses differ correctly. The surface,
+  the cloud deck and the atmosphere all take the same test, so the air over an
+  umbra goes dark with the ground. Saturn's rings shadow the planet and the
   planet shadows the rings by ray-plane and ray-sphere tests.
 - **Eclipse geometry in kilometres.** The occlusion math runs in true
   body-centred km, not scene units, so shadows stay geometrically exact even
