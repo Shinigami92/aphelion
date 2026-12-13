@@ -130,6 +130,7 @@ export function buildSwarms(seed = 0x5eed1234): SwarmData {
       mulberry32((streamSeed = (streamSeed * 1664525 + 1013904223) >>> 0)),
       writer,
       pop.color,
+      pop.count,
     );
 
     // Apply the population's size multiplier over the range it just wrote. The

@@ -2,6 +2,7 @@
 
 import type { SimBody, SolarSystem } from '../../core/system.ts';
 import type { OrbitSampler } from './orbit-sampler.ts';
+import { cssColor } from '../../core/color.ts';
 import { AU_KM } from '../../core/constants.ts';
 import { ORBIT_SAMPLES } from './orbit-sampler.ts';
 
@@ -37,7 +38,7 @@ function drawMarker(
   sy: number,
   isActive: boolean,
 ): void {
-  const colour = `#${point.color.toString(16).padStart(6, '0')}`;
+  const colour = cssColor(point.color);
   ctx.strokeStyle = colour;
   ctx.lineWidth = isActive ? 1.6 : 1;
   ctx.globalAlpha = isActive ? 1 : 0.75;

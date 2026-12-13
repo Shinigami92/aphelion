@@ -20,6 +20,8 @@ export const J2000 = 2451545.0;
 
 /** Days per Julian century. */
 export const DAYS_PER_CENTURY = 36525.0;
+/** A Julian year, days. */
+export const DAYS_PER_YEAR = 365.25;
 
 /** Julian date of the Unix epoch (1970-01-01 00:00 UTC). */
 export const JD_UNIX_EPOCH = 2440587.5;

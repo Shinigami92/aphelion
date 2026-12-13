@@ -11,17 +11,32 @@ export interface RingVisual {
   spec: RingSpec;
 }
 
+/** A cloud deck: a shell just above the ground, turning on its own. */
+export interface CloudShell {
+  mesh: Mesh;
+  material: ShaderMaterial;
+}
+
+/** An atmosphere: a shell the shader marches through analytically. */
+export interface AtmosphereShell {
+  mesh: Mesh;
+  material: ShaderMaterial;
+  /**
+   * Outer radius over the body's. The only constant part of the shell: its
+   * scene radius moves with the explore/true blend, so it is applied per frame.
+   */
+  shellRatio: number;
+}
+
 export interface BodyVisual {
   body: SimBody;
   group: Group;
   mesh: Mesh;
   material: ShaderMaterial;
-  clouds: Mesh | null;
-  cloudMaterial: ShaderMaterial | null;
+  clouds: CloudShell | null;
   /** Deck rotation relative to the crust, deg/day east. See `BodySpec`. */
   cloudDrift: number;
-  atmosphere: Mesh | null;
-  atmosphereMaterial: ShaderMaterial | null;
+  atmosphere: AtmosphereShell | null;
   rings: RingVisual[];
   /** Currently selected level-of-detail index. */
   lod: number;
@@ -46,3 +61,21 @@ export interface BodyVisual {
  * a released slot is hidden and never updated.
  */
 export type PromotionSlot = Omit<BodyVisual, 'body'> & { body: SimBody | null };
+
+/**
+ * Everything in a visual besides its body and its own mesh, as a body starts
+ * out: no shells or rings, the middle level of detail, real imagery assumed,
+ * and no relief until one loads.
+ */
+export function visualDefaults(): Omit<BodyVisual, 'body' | 'group' | 'mesh' | 'material'> {
+  return {
+    clouds: null,
+    cloudDrift: 0,
+    atmosphere: null,
+    rings: [],
+    lod: 1,
+    pendingProcedural: false,
+    relief: null,
+    reliefExaggeration: 1,
+  };
+}

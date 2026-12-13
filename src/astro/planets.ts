@@ -13,7 +13,7 @@
  */
 
 import type { Elements, Vec3 } from './kepler.ts';
-import { AU_KM, DEG, MOON_BARY_FRACTION } from '../core/constants.ts';
+import { AU_KM, DEG, J2000, MOON_BARY_FRACTION } from '../core/constants.ts';
 import { positionFromAngles } from './kepler.ts';
 import { moonGeocentric } from './moon.ts';
 import { centuriesSinceJ2000 } from './timescales.ts';
@@ -235,7 +235,7 @@ export function planetOrbitElements(key: PlanetKey): Elements {
     node: row.node * DEG,
     argPeri: (row.peri - row.node) * DEG,
     m0: (row.L - row.peri) * DEG,
-    epoch: 2451545.0,
+    epoch: J2000,
     n: (row.LDot - row.periDot) * perDay,
     argPeriDot: (row.periDot - row.nodeDot) * perDay,
     nodeDot: row.nodeDot * perDay,

@@ -29,7 +29,7 @@ import { centuriesSinceJ2000, daysSinceJ2000 } from '../astro/timescales.ts';
 import { PLANETS, SUN } from '../data/bodies.ts';
 import { DWARF_PLANETS } from '../data/bodies/dwarf-planets.ts';
 import { SMALL_BODIES } from '../data/generated/smallbodies.ts';
-import { TWO_PI } from './constants.ts';
+import { J2000, SEC_PER_DAY, TWO_PI } from './constants.ts';
 import { isPlanetKey, length } from './system/body.ts';
 import { addLagrangePoints, addMinorPlanets, addSatellites, addSpec } from './system/build.ts';
 import { elementsFromSmallBody } from './system/elements.ts';
@@ -134,7 +134,7 @@ export class SolarSystem {
   private ordered: SimBody[] = [];
 
   /** Julian Date (TT) of the most recent update. */
-  jdTT = 2451545.0;
+  jdTT = J2000;
 
   constructor() {
     this.sun = addSpec(this, SUN, null);
@@ -214,7 +214,7 @@ export class SolarSystem {
 
   /** Current orbital speed relative to the parent, km/s. */
   speedKmS(body: SimBody): number {
-    return length(body.velKm) / 86_400;
+    return length(body.velKm) / SEC_PER_DAY;
   }
 
   /**

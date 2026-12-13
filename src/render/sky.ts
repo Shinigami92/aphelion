@@ -43,6 +43,7 @@ import {
   Uint8BufferAttribute,
 } from 'three';
 import { equatorialToEcliptic } from '../astro/frames.ts';
+import { DAYS_PER_YEAR, J2000 } from '../core/constants.ts';
 import { STAR_CATALOGUE } from '../data/generated/stars.ts';
 import { unpackStars } from '../data/stars.ts';
 import { createSkyMaterial, createStarMaterial } from './materials/sky.ts';
@@ -100,10 +101,6 @@ function equatorialToEclipticMatrix(): Matrix4 {
     1,
   );
 }
-
-/** Julian days per Julian year, for turning the clock into proper-motion time. */
-const DAYS_PER_YEAR = 365.25;
-const J2000_JD = 2451545.0;
 
 /** Fetch and unpack the catalogue, or resolve null if it is not on disk. */
 async function loadStars(): Promise<StarData | null> {
@@ -201,7 +198,7 @@ export class SkyView {
     }
 
     if (this.starMaterial) {
-      this.starMaterial.uniforms.uYears.value = (jdTT - J2000_JD) / DAYS_PER_YEAR;
+      this.starMaterial.uniforms.uYears.value = (jdTT - J2000) / DAYS_PER_YEAR;
       this.starMaterial.uniforms.uPixelRatio.value = pixelRatio;
     }
   }

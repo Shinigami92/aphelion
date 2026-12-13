@@ -15,6 +15,7 @@
 
 import type { SimBody, SolarSystem } from '../core/system.ts';
 import type { Plotted } from './minimap/draw.ts';
+import { cssColor } from '../core/color.ts';
 import { AU_KM } from '../core/constants.ts';
 import { drawLagrange, drawOrbit, formatShort, gridStepAu, moonGridStep } from './minimap/draw.ts';
 import { OrbitSampler } from './minimap/orbit-sampler.ts';
@@ -224,9 +225,7 @@ export class Minimap {
   /** The central body: the Sun, or the planet whose moons are shown. */
   private drawCentre(centre: SimBody, view: PlanView): void {
     const ctx = this.ctx;
-    ctx.fillStyle = view.heliocentric
-      ? '#ffd68a'
-      : `#${centre.color.toString(16).padStart(6, '0')}`;
+    ctx.fillStyle = view.heliocentric ? '#ffd68a' : cssColor(centre.color);
     ctx.beginPath();
     ctx.arc(view.cx, view.cy, view.heliocentric ? 3.5 : 4.5, 0, Math.PI * 2);
     ctx.fill();
@@ -253,7 +252,7 @@ export class Minimap {
       const isSelected = body === selected;
       const r = isFocus ? 4 : isSelected ? 3.5 : body.type === 'moon' ? 2 : 2.6;
 
-      ctx.fillStyle = `#${body.color.toString(16).padStart(6, '0')}`;
+      ctx.fillStyle = cssColor(body.color);
       ctx.beginPath();
       ctx.arc(sx, sy, r, 0, Math.PI * 2);
       ctx.fill();

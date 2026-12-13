@@ -8,13 +8,12 @@ import type { FrameState } from './state.ts';
 import type { BodyVisual, PromotionSlot } from './visual.ts';
 import type { BufferGeometry, PerspectiveCamera } from 'three';
 import { Group, Mesh, Vector3 } from 'three';
-import { RELIEF_EXAGGERATION } from '../../data/bodies/relief.ts';
-import { reliefFor } from '../../data/generated/relief.ts';
 import { createBodyMaterial } from '../materials/body.ts';
 import { solidTexture } from '../procedural/sprites.ts';
-import { whenLoaded } from '../textures.ts';
 import { updateBodyVisual } from './body-visual-update.ts';
 import { SHAPE_APPARENT_PX } from './constants.ts';
+import { attachRelief, attachSurfaceMap } from './surface-maps.ts';
+import { visualDefaults } from './visual.ts';
 
 /** Maximum minor bodies promoted to real geometry at once. */
 const PROMOTION_SLOTS = 6;
@@ -40,23 +39,8 @@ export class PromotionLayer {
       group.add(mesh);
       group.visible = false;
       world.add(group);
-      this.promotionPool.push({
-        body: null,
-        group,
-        mesh,
-        material,
-        clouds: null,
-        cloudMaterial: null,
-        cloudDrift: 0,
-        atmosphere: null,
-        atmosphereMaterial: null,
-        rings: [],
-        lod: 1,
-        pendingProcedural: false,
-        // Assigned per body when the slot is claimed, since these are recycled.
-        relief: null,
-        reliefExaggeration: 1,
-      });
+      // Relief and imagery are assigned per body when the slot is claimed.
+      this.promotionPool.push({ ...visualDefaults(), body: null, group, mesh, material });
     }
   }
 
@@ -136,53 +120,8 @@ export class PromotionLayer {
     // Flat colour now; the surface arrives on a later frame, so approaching a
     // new rock never costs a dropped frame.
     visual.material.uniforms.uMap.value = solidTexture(body.color);
-    this.attachRelief(visual, body);
-    this.attachImagery(visual, body);
+    attachRelief(visual, this.library);
+    attachSurfaceMap(visual, this.library);
     return visual;
-  }
-
-  /**
-   * Published shape, if this body has one — Phobos does. Cleared first:
-   * these slots are recycled, and a slot that has just finished being
-   * Phobos would otherwise hand its terrain to the next rock that lands in
-   * it, which would look entirely convincing.
-   */
-  private attachRelief(visual: BodyVisual, body: SimBody): void {
-    visual.relief = null;
-    visual.reliefExaggeration = RELIEF_EXAGGERATION[body.key] ?? 1;
-    visual.material.uniforms.uHasRelief.value = 0;
-    const relief = reliefFor(body.key);
-    if (relief) {
-      const target = visual;
-      void whenLoaded(this.library.loadRelief(relief.file), (tex) => {
-        if (target.body !== body) {
-          return;
-        }
-        const u = target.material.uniforms;
-        u.uRelief.value = tex;
-        u.uReliefMinKm.value = relief.minKm;
-        u.uReliefSpanKm.value = relief.maxKm - relief.minKm;
-        u.uHasRelief.value = 1;
-        target.relief = relief;
-      });
-    }
-  }
-
-  private attachImagery(visual: BodyVisual, body: SimBody): void {
-    const file = body.textureFile;
-    if (this.library.available(file)) {
-      // Real imagery exists for this one (Vesta, and any other minor planet we
-      // later find a map for) — always prefer it over a synthesised surface.
-      visual.pendingProcedural = false;
-      const target = visual;
-      void whenLoaded(this.library.load(file), (tex) => {
-        // The slot may have been reassigned while the texture decoded.
-        if (target.body === body) {
-          target.material.uniforms.uMap.value = tex;
-        }
-      });
-    } else {
-      visual.pendingProcedural = true;
-    }
   }
 }

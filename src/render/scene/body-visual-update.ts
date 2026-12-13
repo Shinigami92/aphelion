@@ -74,7 +74,8 @@ function placeShells(visual: BodyVisual, scale: ScaleModel, ctx: VisualContext):
   visual.mesh.quaternion.setFromRotationMatrix(tmpMatrix);
   visual.mesh.scale.set(radius, radius, radius * squash);
 
-  if (visual.clouds) {
+  const clouds = visual.clouds?.mesh;
+  if (clouds) {
     // The deck is not bolted to the ground. Spin it about the body's own pole
     // — local +Z, which `spinBasis` guarantees, and the same sense in which W
     // advances — by the drift accumulated since J2000, so the offset is a
@@ -83,24 +84,22 @@ function placeShells(visual: BodyVisual, scale: ScaleModel, ctx: VisualContext):
     // Reducing mod 360 keeps the angle small however far the clock has run:
     // Venus reaches a third of a million degrees inside a decade, and while
     // float64 carries that fine, the quaternion does not need to.
-    visual.clouds.quaternion.copy(visual.mesh.quaternion);
+    clouds.quaternion.copy(visual.mesh.quaternion);
     if (visual.cloudDrift !== 0) {
       const drift = (((visual.cloudDrift * ctx.state.days) % 360) * Math.PI) / 180;
-      visual.clouds.quaternion.multiply(tmpQuat.setFromAxisAngle(POLE_AXIS, drift));
+      clouds.quaternion.multiply(tmpQuat.setFromAxisAngle(POLE_AXIS, drift));
     }
-    visual.clouds.scale.set(radius * cloudLift, radius * cloudLift, radius * cloudLift * squash);
+    clouds.scale.set(radius * cloudLift, radius * cloudLift, radius * cloudLift * squash);
   }
   // The shell is a uniformly scaled sphere, so it needs no orientation of its
   // own: the shader gets the pole as a uniform and squashes the march instead.
-  const storedRatio: unknown = visual.atmosphere?.userData.shellRatio;
-  const shellRatio = typeof storedRatio === 'number' ? storedRatio : 1;
-  const shellRadius = radius * shellRatio;
+  const shellRadius = radius * (visual.atmosphere?.shellRatio ?? 1);
   if (visual.atmosphere) {
     // The mesh only has to generate fragments — the shader intersects the
     // shell analytically. A polygonal sphere is inscribed in the sphere it
     // approximates, so it is scaled a hair proud of `shellRadius`; without
     // that margin the outermost haze is clipped by its own silhouette.
-    visual.atmosphere.scale.setScalar(shellRadius * SHELL_MESH_MARGIN);
+    visual.atmosphere.mesh.scale.setScalar(shellRadius * SHELL_MESH_MARGIN);
   }
   return shellRadius;
 }
@@ -112,10 +111,11 @@ function shadeClouds(
   ctx: VisualContext,
   occluders: ReadonlyArray<EclipseCandidate>,
 ): void {
-  if (!visual.cloudMaterial) {
+  const material = visual.clouds?.material;
+  if (!material) {
     return;
   }
-  const u = visual.cloudMaterial.uniforms;
+  const u = material.uniforms;
   vec3Uniform(u, 'uSunPos').copy(ctx.state.sunRender);
   u.uSunRadius.value = sunSceneRadius;
   vec3Uniform(u, 'uBodyCentre').copy(centre);
@@ -123,7 +123,7 @@ function shadeClouds(
   // here once forgot the Sun's kilometre position, so the clouds tested the
   // Moon against a Sun parked at the ecliptic pole and stayed white across the
   // 2024 eclipse.
-  applyEclipse(visual.cloudMaterial, visual.body, occluders);
+  applyEclipse(material, visual.body, occluders);
   u.uPhaseA.value = ctx.clouds.cloudPhaseA;
   u.uPhaseB.value = ctx.clouds.cloudPhaseB;
   u.uBlend.value = ctx.clouds.cloudBlend;
@@ -137,11 +137,13 @@ function shadeAtmosphere(
   ctx: VisualContext,
   occluders: ReadonlyArray<EclipseCandidate>,
 ): void {
-  if (!visual.atmosphereMaterial) {
+  const atmosphere = visual.atmosphere;
+  if (!atmosphere) {
     return;
   }
+  const { material, mesh } = atmosphere;
   const body = visual.body;
-  const u = visual.atmosphereMaterial.uniforms;
+  const u = material.uniforms;
   vec3Uniform(u, 'uCentre').copy(centre);
   // Both radii in rendered scene units, matching the mesh. Handing the
   // shader the *ratio* here while the mesh sat at 1.08 units inside a
@@ -156,14 +158,13 @@ function shadeAtmosphere(
   // The same compressed falloff the surface gets, so a planet's haze is
   // never lit more brightly than the planet it belongs to.
   u.uSunIntensity.value = sunIntensity(body);
-  applyEclipse(visual.atmosphereMaterial, body, occluders);
+  applyEclipse(material, body, occluders);
 
   // Occlusion depends on which side of the shell the camera is on. Outside,
   // front faces sit in front of the planet and depth-test correctly against
   // anything nearer. Inside, the front faces are behind the eye, and the
   // back faces would be rejected by the planet's own depth — so the test
   // comes off and the shader's clamp at the surface does the work.
-  const material = visual.atmosphereMaterial;
   const camera = ctx.state.camera;
   const inside = camera
     ? camera.position.distanceTo(centre) < shellRadius * SHELL_MESH_MARGIN
@@ -174,7 +175,7 @@ function shadeAtmosphere(
     material.depthTest = !inside;
     material.needsUpdate = true;
   }
-  visual.atmosphere!.visible = ctx.state.toggles.atmospheres;
+  mesh.visible = ctx.state.toggles.atmospheres;
 }
 
 function synthesiseSurface(visual: BodyVisual): void {
@@ -223,11 +224,12 @@ function updateDetail(visual: BodyVisual, centre: Vector3, ctx: VisualContext): 
     if (lod !== visual.lod) {
       visual.lod = lod;
       visual.mesh.geometry = ctx.lodGeometries[lod]!;
+      const shellGeometry = ctx.lodGeometries[Math.max(1, lod)];
       if (visual.clouds) {
-        visual.clouds.geometry = ctx.lodGeometries[Math.max(1, lod)]!;
+        visual.clouds.mesh.geometry = shellGeometry;
       }
       if (visual.atmosphere) {
-        visual.atmosphere.geometry = ctx.lodGeometries[Math.max(1, lod)]!;
+        visual.atmosphere.mesh.geometry = shellGeometry;
       }
     }
     // Hide anything smaller than a fraction of a pixel; the point cloud and

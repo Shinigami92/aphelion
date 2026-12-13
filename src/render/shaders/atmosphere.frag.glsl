@@ -11,10 +11,6 @@ uniform float uSunIntensity;
 uniform vec3 uRayleigh;
 uniform float uMie;
 uniform float uDensity;
-uniform float uKmPerUnit;
-uniform vec3 uSunPosKm;
-uniform float uSunRadiusKm;
-uniform vec4 uOccluders[MAX_OCCLUDERS];
 
 varying vec3 vWorldPos;
 

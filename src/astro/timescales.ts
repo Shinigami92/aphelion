@@ -10,7 +10,15 @@
  * Calendar dates and their text form are in calendar.ts.
  */
 
-import { JD_UNIX_EPOCH, MS_PER_DAY, SEC_PER_DAY } from '../core/constants.ts';
+import {
+  DAYS_PER_CENTURY,
+  DAYS_PER_YEAR,
+  DEG,
+  J2000,
+  JD_UNIX_EPOCH,
+  MS_PER_DAY,
+  SEC_PER_DAY,
+} from '../core/constants.ts';
 
 /** Leap seconds: [UTC Julian Date of introduction, TAI - UTC seconds]. */
 const LEAP_SECONDS: ReadonlyArray<readonly [number, number]> = [
@@ -167,7 +175,7 @@ export function deltaTSeconds(year: number): number {
 
 /** Approximate decimal year for a Julian Date (used only for dT lookup). */
 export function jdToYearFraction(jd: number): number {
-  return 2000 + (jd - 2451545.0) / 365.25;
+  return 2000 + (jd - J2000) / DAYS_PER_YEAR;
 }
 
 /** UTC Julian Date -> TT Julian Date. */
@@ -191,12 +199,12 @@ export function jdToMs(jd: number): number {
 
 /** Julian centuries of TT since J2000.0. */
 export function centuriesSinceJ2000(jdTT: number): number {
-  return (jdTT - 2451545.0) / 36525;
+  return (jdTT - J2000) / DAYS_PER_CENTURY;
 }
 
 /** Days of TT since J2000.0. */
 export function daysSinceJ2000(jdTT: number): number {
-  return jdTT - 2451545.0;
+  return jdTT - J2000;
 }
 
 /**
@@ -204,12 +212,12 @@ export function daysSinceJ2000(jdTT: number): number {
  * Used as an independent check on the Earth rotation model.
  */
 export function gmst(jdUT1: number): number {
-  const d = jdUT1 - 2451545.0;
-  const t = d / 36525;
+  const d = jdUT1 - J2000;
+  const t = d / DAYS_PER_CENTURY;
   let s =
     67310.54841 + (876600 * 3600 + 8640184.812866) * t + 0.093104 * t * t - 6.2e-6 * t * t * t;
-  s = ((s % 86400) + 86400) % 86400;
-  return (s / 240) * (Math.PI / 180); // 1 second of time = 1/240 degree
+  s = ((s % SEC_PER_DAY) + SEC_PER_DAY) % SEC_PER_DAY;
+  return (s / 240) * DEG; // 1 second of time = 1/240 degree
 }
 
 /** Current wall clock as a UTC Julian Date. */

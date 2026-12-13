@@ -2,6 +2,7 @@
 
 import type { Texture } from 'three';
 import { CanvasTexture, RepeatWrapping } from 'three';
+import { cssColor } from '../../core/color.ts';
 import { cache } from './cache.ts';
 
 /**
@@ -22,7 +23,7 @@ export function solidTexture(color: number): Texture {
   canvas.width = 4;
   canvas.height = 4;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = `#${(color & 0xffffff).toString(16).padStart(6, '0')}`;
+  ctx.fillStyle = cssColor(color);
   ctx.fillRect(0, 0, 4, 4);
 
   // Untagged for the same reason as the procedural albedo: the shaders decode

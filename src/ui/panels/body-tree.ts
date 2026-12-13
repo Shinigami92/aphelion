@@ -2,6 +2,7 @@
 
 import type { SimBody, SolarSystem } from '../../core/system.ts';
 import type { MoonSort } from './browser-order.ts';
+import { cssColor } from '../../core/color.ts';
 import { markSelected, rowButton } from './body-row.ts';
 import {
   familyKey,
@@ -274,8 +275,9 @@ export class BodyTree {
 
     const swatch = el('span', 'row__swatch');
     swatch.setAttribute('aria-hidden', 'true');
-    swatch.style.background = `#${body.color.toString(16).padStart(6, '0')}`;
-    swatch.style.color = `#${body.color.toString(16).padStart(6, '0')}`;
+    const colour = cssColor(body.color);
+    swatch.style.background = colour;
+    swatch.style.color = colour;
     const parts: HTMLElement[] = [swatch, el('span', 'row__name', body.name)];
     if (meta !== undefined && meta !== '') {
       parts.push(el('span', 'row__meta', meta));

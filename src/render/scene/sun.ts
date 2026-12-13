@@ -10,6 +10,7 @@ import { createCoronaMaterial, createSunMaterial } from '../materials/sun.ts';
 import { vec3Uniform } from '../materials/uniforms.ts';
 import { whenLoaded } from '../textures.ts';
 import { basisToMatrix } from './geometry.ts';
+import { visualDefaults } from './visual.ts';
 
 // Scratch values, reused every frame so the hot paths do not allocate.
 const tmpMatrix = new Matrix4();
@@ -40,23 +41,8 @@ export class SunLayer {
     group.add(this.coronaMesh);
 
     world.add(group);
-    this.sunVisual = {
-      body: sun,
-      group,
-      mesh,
-      material,
-      clouds: null,
-      cloudMaterial: null,
-      cloudDrift: 0,
-      atmosphere: null,
-      atmosphereMaterial: null,
-      rings: [],
-      lod: 2,
-      // The Sun always has its own imagery, and never a procedural stand-in.
-      pendingProcedural: false,
-      relief: null,
-      reliefExaggeration: 1,
-    };
+    // The Sun always has its own imagery, and never a procedural stand-in.
+    this.sunVisual = { ...visualDefaults(), body: sun, group, mesh, material, lod: 2 };
 
     void whenLoaded(library.load('sun.jpg'), (tex) => {
       material.uniforms.uMap.value = tex;

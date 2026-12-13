@@ -8,7 +8,8 @@
  * about (and unit-checked) on its own.
  */
 
-import { TWO_PI } from '../core/constants.ts';
+import { SEC_PER_DAY, TWO_PI } from '../core/constants.ts';
+import { perifocalAxes } from './perifocal.ts';
 
 export interface Vec3 {
   x: number;
@@ -64,6 +65,11 @@ export function wrapPi(x: number): number {
  * cannot throw it off. Elliptic orbits only (e < 1).
  */
 export function solveEccentricAnomaly(meanAnomaly: number, e: number): number {
+  if (!(e >= 0 && e < 1)) {
+    // Past e = 1 the orbit is open and this equation has no solution; the
+    // square roots downstream would quietly return a wrong ellipse instead.
+    throw new RangeError(`[aphelion] eccentricity ${e} is not elliptic`);
+  }
   const M = wrapPi(meanAnomaly);
 
   if (e < 1e-8) {
@@ -101,8 +107,8 @@ export function trueAnomalyFromE(E: number, e: number): number {
 
 /** Mean motion from semi-major axis and GM, rad/day. */
 export function meanMotion(aKm: number, gm: number): number {
-  // n = sqrt(GM / a^3) rad/s -> * 86400 for rad/day
-  return Math.sqrt(gm / (aKm * aKm * aKm)) * 86_400;
+  // n = sqrt(GM / a^3) rad/s, then rad/day.
+  return Math.sqrt(gm / (aKm * aKm * aKm)) * SEC_PER_DAY;
 }
 
 /** Orbital period in days. */
@@ -130,16 +136,10 @@ export function positionFromAngles(
   const xp = a * (Math.cos(E) - e);
   const yp = a * Math.sqrt(Math.max(0, 1 - e * e)) * Math.sin(E);
 
-  const cosW = Math.cos(argPeri);
-  const sinW = Math.sin(argPeri);
-  const cosO = Math.cos(node);
-  const sinO = Math.sin(node);
-  const cosI = Math.cos(i);
-  const sinI = Math.sin(i);
-
-  out.x = (cosW * cosO - sinW * sinO * cosI) * xp + (-sinW * cosO - cosW * sinO * cosI) * yp;
-  out.y = (cosW * sinO + sinW * cosO * cosI) * xp + (-sinW * sinO + cosW * cosO * cosI) * yp;
-  out.z = sinW * sinI * xp + cosW * sinI * yp;
+  const ax = perifocalAxes(argPeri, node, i);
+  out.x = ax.px * xp + ax.qx * yp;
+  out.y = ax.py * xp + ax.qy * yp;
+  out.z = ax.pz * xp + ax.qz * yp;
   return out;
 }
 
@@ -176,16 +176,10 @@ export function velocityAtTime(el: Elements, jdTT: number, out: Vec3): Vec3 {
   const vxp = -el.a * sinE * Edot;
   const vyp = el.a * sqrt1me2 * cosE * Edot;
 
-  const cosW = Math.cos(argPeri);
-  const sinW = Math.sin(argPeri);
-  const cosO = Math.cos(node);
-  const sinO = Math.sin(node);
-  const cosI = Math.cos(el.i);
-  const sinI = Math.sin(el.i);
-
-  out.x = (cosW * cosO - sinW * sinO * cosI) * vxp + (-sinW * cosO - cosW * sinO * cosI) * vyp;
-  out.y = (cosW * sinO + sinW * cosO * cosI) * vxp + (-sinW * sinO + cosW * cosO * cosI) * vyp;
-  out.z = sinW * sinI * vxp + cosW * sinI * vyp;
+  const ax = perifocalAxes(argPeri, node, el.i);
+  out.x = ax.px * vxp + ax.qx * vyp;
+  out.y = ax.py * vxp + ax.qy * vyp;
+  out.z = ax.pz * vxp + ax.qz * vyp;
   return out;
 }
 
@@ -205,12 +199,8 @@ export function sampleOrbit(
   const argPeri = el.argPeri + (el.argPeriDot ?? 0) * dt;
   const node = el.node + (el.nodeDot ?? 0) * dt;
 
-  const cosW = Math.cos(argPeri);
-  const sinW = Math.sin(argPeri);
-  const cosO = Math.cos(node);
-  const sinO = Math.sin(node);
-  const cosI = Math.cos(el.i);
-  const sinI = Math.sin(el.i);
+  // Copied out: the shared axes are rewritten by the next call.
+  const { px, py, pz, qx, qy, qz } = perifocalAxes(argPeri, node, el.i);
   const sqrt1me2 = Math.sqrt(Math.max(0, 1 - el.e * el.e));
 
   for (let s = 0; s < segments; s++) {
@@ -218,9 +208,9 @@ export function sampleOrbit(
     const xp = el.a * (Math.cos(E) - el.e);
     const yp = el.a * sqrt1me2 * Math.sin(E);
     const o = s * 3;
-    pts[o] = (cosW * cosO - sinW * sinO * cosI) * xp + (-sinW * cosO - cosW * sinO * cosI) * yp;
-    pts[o + 1] = (cosW * sinO + sinW * cosO * cosI) * xp + (-sinW * sinO + cosW * cosO * cosI) * yp;
-    pts[o + 2] = sinW * sinI * xp + cosW * sinI * yp;
+    pts[o] = px * xp + qx * yp;
+    pts[o + 1] = py * xp + qy * yp;
+    pts[o + 2] = pz * xp + qz * yp;
   }
   return pts;
 }
