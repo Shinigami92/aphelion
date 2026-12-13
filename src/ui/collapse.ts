@@ -14,8 +14,17 @@
  * `height` again hands it straight back to the layout in main.ts.
  */
 
-const DURATION_MS = 260;
 const SVG_NS = 'http://www.w3.org/2000/svg';
+
+/**
+ * How long a fold takes, from `--panel-duration` in styles.css, so the timer
+ * that ends it cannot drift from the transition it waits for.
+ */
+function foldDurationMs(): number {
+  const value = getComputedStyle(document.documentElement).getPropertyValue('--panel-duration');
+  const ms = Number(value.trim().replace(/ms$/u, ''));
+  return Number.isFinite(ms) ? ms : 260;
+}
 
 export interface Collapsible {
   readonly collapsed: boolean;
@@ -176,7 +185,7 @@ class CollapsiblePanel implements Collapsible {
       if (!this.isCollapsed) {
         this.panel.style.height = '';
       }
-    }, DURATION_MS + 30);
+    }, foldDurationMs() + 30);
   }
 }
 
