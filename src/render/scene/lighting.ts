@@ -1,6 +1,7 @@
 /** How the Sun lights a body: distance falloff, sunlight direction and eclipses. */
 
 import type { SimBody } from '../../core/system.ts';
+import type { EclipseCandidate } from './occluders.ts';
 import type { ShaderMaterial, Vector3 } from 'three';
 import { AU_KM, SUN_RADIUS_KM } from '../../core/constants.ts';
 import { MAX_OCCLUDERS, occluderSlots, vec3Uniform } from '../materials/uniforms.ts';
@@ -29,12 +30,14 @@ export function sunIntensity(body: SimBody): number {
  * Hand the shader the occluders that can eclipse this body right now, in
  * body-centred kilometres. Unused slots are zeroed, which the shader skips.
  */
-export function setEclipseUniforms(material: ShaderMaterial, body: SimBody): void {
+export function setEclipseUniforms(
+  material: ShaderMaterial,
+  occluders: ReadonlyArray<EclipseCandidate>,
+): void {
   const slots = occluderSlots(material);
   if (slots === undefined) {
     throw new TypeError('[aphelion] eclipse uniforms set on a material without occluder slots');
   }
-  const occluders = eclipseCandidates(body, MAX_OCCLUDERS);
   for (let i = 0; i < slots.length; i++) {
     if (i < occluders.length) {
       const o = occluders[i];
@@ -46,16 +49,28 @@ export function setEclipseUniforms(material: ShaderMaterial, body: SimBody): voi
 }
 
 /**
+ * The occluders a body's shaders get this frame. A body's surface, clouds
+ * and air share one lookup, which `updateBodyVisual` makes once.
+ */
+export function bodyOccluders(body: SimBody): EclipseCandidate[] {
+  return eclipseCandidates(body, MAX_OCCLUDERS);
+}
+
+/**
  * The eclipse inputs every shadowed material shares: the scale from its
  * render units to body-centred kilometres, the Sun in that frame and the
  * occluders.
  */
-export function applyEclipse(material: ShaderMaterial, body: SimBody): void {
+export function applyEclipse(
+  material: ShaderMaterial,
+  body: SimBody,
+  occluders: ReadonlyArray<EclipseCandidate>,
+): void {
   const u = material.uniforms;
   u.uKmPerUnit.value = body.radiusKm / Math.max(body.sceneRadius, 1e-9);
   vec3Uniform(u, 'uSunPosKm').set(-body.helioKm.x, -body.helioKm.y, -body.helioKm.z);
   u.uSunRadiusKm.value = SUN_RADIUS_KM;
-  setEclipseUniforms(material, body);
+  setEclipseUniforms(material, occluders);
 }
 
 /** Sunlight, distance falloff and eclipses for a body surface material. */
@@ -65,11 +80,12 @@ export function applyLighting(
   centre: Vector3,
   sunRender: Vector3,
   sunSceneRadius: number,
+  occluders: ReadonlyArray<EclipseCandidate>,
 ): void {
   const u = material.uniforms;
   vec3Uniform(u, 'uSunPos').copy(sunRender);
   u.uSunRadius.value = sunSceneRadius;
   vec3Uniform(u, 'uBodyCentre').copy(centre);
   u.uSunIntensity.value = sunIntensity(body);
-  applyEclipse(material, body);
+  applyEclipse(material, body, occluders);
 }

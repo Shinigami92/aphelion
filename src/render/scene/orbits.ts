@@ -112,16 +112,17 @@ export class OrbitLayer {
     opacity: number,
   ): void {
     const segments = body.type === 'asteroid' ? 192 : 512;
-    const points = system.orbitPolyline(body, scale, segments);
+    let entry = this.orbitLines.get(body.key);
+    // An existing line is resampled straight into its own vertex buffer.
+    const attr = entry ? plainAttribute(entry.line.geometry, 'position') : null;
+    const current = attr ? float32Array(attr) : undefined;
+    const points = system.orbitPolyline(body, scale, segments, current);
     if (!points) {
       return;
     }
 
-    let entry = this.orbitLines.get(body.key);
-    if (entry) {
-      const attr = plainAttribute(entry.line.geometry, 'position');
-      if (attr.array.length === points.length) {
-        float32Array(attr).set(points);
+    if (entry && attr) {
+      if (points === current) {
         attr.needsUpdate = true;
       } else {
         entry.line.geometry.setAttribute('position', new BufferAttribute(points, 3));

@@ -24,8 +24,6 @@ import type { BodySpec, BodyType } from '../data/body-spec.ts';
 import type { SatelliteData } from '../data/generated/satellites.ts';
 import type { SmallBodyData } from '../data/generated/smallbodies.ts';
 import type { ScaleModel } from './scale.ts';
-import { applyBasis } from '../astro/frames.ts';
-import { sampleOrbit } from '../astro/kepler.ts';
 import { planetOrbitElements } from '../astro/planets.ts';
 import { centuriesSinceJ2000, daysSinceJ2000 } from '../astro/timescales.ts';
 import { PLANETS, SUN } from '../data/bodies.ts';
@@ -35,6 +33,7 @@ import { TWO_PI } from './constants.ts';
 import { isPlanetKey, length } from './system/body.ts';
 import { addLagrangePoints, addMinorPlanets, addSatellites, addSpec } from './system/build.ts';
 import { elementsFromSmallBody } from './system/elements.ts';
+import { orbitPolyline } from './system/orbit-polyline.ts';
 import { applyScale, solveOrientation, solvePosition, updateLagrange } from './system/solve.ts';
 
 /**
@@ -230,43 +229,13 @@ export class SolarSystem {
    * that is the origin and the two are identical; for satellites it is what
    * keeps the vertices small enough to survive float32 (see the note inside).
    */
-  orbitPolyline(body: SimBody, scale: ScaleModel, segments = 512): Float32Array | null {
-    if (!body.elements || !body.parent) {
-      return null;
-    }
-
-    const raw = sampleOrbit(body.elements, segments, this.jdTT);
-    const out = new Float32Array((segments + 1) * 3);
-    const parent = body.parent;
-    const isHelio = parent === this.sun;
-
-    const p: Vec3 = { x: 0, y: 0, z: 0 };
-    for (let s = 0; s < segments; s++) {
-      applyBasis(body.basis, raw[s * 3], raw[s * 3 + 1], raw[s * 3 + 2], p);
-      const r = length(p);
-      let f: number;
-      if (isHelio) {
-        f = r > 0 ? scale.heliocentricDistance(r) / r : 0;
-      } else {
-        // Deliberately parent-RELATIVE. Adding the parent's absolute scene
-        // position here and storing the sum in a Float32Array destroys the
-        // orbit: at Pluto's 1.28 million scene units the float32 spacing is
-        // 0.085 units, while Charon's orbit is only 40 units across, so the
-        // curve gets quantised into a visible sawtooth — 159x worse than the
-        // error from tessellating it with 512 segments. The renderer positions
-        // the line at the parent instead, keeping the shift in float64 until
-        // after the floating-origin transform.
-        f = r > 0 ? scale.satelliteDistance(r, parent.radiusKm) / r : 0;
-      }
-      out[s * 3] = p.x * f;
-      out[s * 3 + 1] = p.y * f;
-      out[s * 3 + 2] = p.z * f;
-    }
-    // Close the loop.
-    out[segments * 3] = out[0]!;
-    out[segments * 3 + 1] = out[1]!;
-    out[segments * 3 + 2] = out[2]!;
-    return out;
+  orbitPolyline(
+    body: SimBody,
+    scale: ScaleModel,
+    segments = 512,
+    into?: Float32Array,
+  ): Float32Array | null {
+    return orbitPolyline(body, this, scale, segments, into);
   }
 
   /** All bodies of a type, in catalogue order. */

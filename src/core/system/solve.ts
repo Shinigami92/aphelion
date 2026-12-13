@@ -1,5 +1,6 @@
 /** The per-frame solve: positions, orientations, the scale remap and the Lagrange points. */
 
+import type { SpinModel } from '../../astro/frames.ts';
 import type { Vec3 } from '../../astro/kepler.ts';
 import type { ScaleModel } from '../scale.ts';
 import type { SimBody } from '../system.ts';
@@ -162,9 +163,12 @@ export function solvePosition(body: SimBody, sun: SimBody, jdTT: number): void {
   }
 }
 
+/** The spin of a minor planet without a measured pole; only its rate varies. */
+const MINOR_SPIN: SpinModel = { poleRa: 270, poleDec: 90 - OBLIQUITY_J2000 / DEG, w0: 0, wDot: 0 };
+
 export function solveOrientation(body: SimBody, days: number, centuries: number): void {
   if (body.spec) {
-    body.orientation = spinBasis(body.spec.spin, days, centuries);
+    spinBasis(body.spec.spin, days, centuries, body.orientation);
     return;
   }
   if (body.type === 'moon') {
@@ -172,10 +176,11 @@ export function solveOrientation(body: SimBody, days: number, centuries: number)
     // satellite large enough for anyone to notice, and free of extra data. The
     // parent's pole only disambiguates north from south, and it is available
     // here because `ordered` is depth-first, so the parent is already solved.
-    body.orientation = tidallyLockedBasis(
+    tidallyLockedBasis(
       body.localKm,
       body.velKm,
       body.parent?.spec ? body.parent.orientation.z : null,
+      body.orientation,
     );
     return;
   }
@@ -183,9 +188,8 @@ export function solveOrientation(body: SimBody, days: number, centuries: number)
   // at a plausible rate seeded by the body's own elements. The pole is given
   // in ICRF terms, where the ecliptic's lies at RA 270° and 90° less the
   // obliquity; Dec 90° would be Earth's celestial pole, 23° away from it.
-  const rate = 40 + ((body.small?.h ?? 10) % 7) * 130;
-  const pole = { poleRa: 270, poleDec: 90 - OBLIQUITY_J2000 / DEG };
-  body.orientation = spinBasis({ ...pole, w0: 0, wDot: rate }, days, centuries);
+  MINOR_SPIN.wDot = 40 + ((body.small?.h ?? 10) % 7) * 130;
+  spinBasis(MINOR_SPIN, days, centuries, body.orientation);
 }
 
 export function applyScale(body: SimBody, sun: SimBody, scale: ScaleModel): void {

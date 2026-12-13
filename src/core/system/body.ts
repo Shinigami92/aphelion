@@ -4,7 +4,7 @@ import type { Vec3 } from '../../astro/kepler.ts';
 import type { PlanetKey } from '../../astro/planets.ts';
 import type { BodySpec, BodyType } from '../../data/body-spec.ts';
 import type { SimBody } from '../system.ts';
-import { IDENTITY_BASIS } from '../../astro/frames.ts';
+import { IDENTITY_BASIS, newBasis } from '../../astro/frames.ts';
 import { PLANET_KEYS } from '../../astro/planets.ts';
 import { GM } from '../constants.ts';
 
@@ -46,7 +46,8 @@ export function makeBody(init: BodyInit): SimBody {
     velKm: { x: 0, y: 0, z: 0 },
     scene: { x: 0, y: 0, z: 0 },
     sceneRadius: 0,
-    orientation: IDENTITY_BASIS,
+    // Its own, not the shared identity: the solver rewrites it in place.
+    orientation: newBasis(),
     color: init.color,
     textureFile: init.textureFile,
     note: init.note,

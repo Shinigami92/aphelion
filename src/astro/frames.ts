@@ -83,6 +83,18 @@ export function dot(a: Vec3, b: Vec3): number {
   return a.x * b.x + a.y * b.y + a.z * b.z;
 }
 
+/** A fresh identity basis, for a body that rewrites its own every frame. */
+export function newBasis(): Basis {
+  return { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } };
+}
+
+function setVec(v: Vec3, x: number, y: number, z: number): Vec3 {
+  v.x = x;
+  v.y = y;
+  v.z = z;
+  return v;
+}
+
 export const IDENTITY_BASIS: Basis = {
   x: { x: 1, y: 0, z: 0 },
   y: { x: 0, y: 1, z: 0 },
@@ -171,31 +183,45 @@ export interface SpinModel {
  * at the prime meridian, so a mesh can be oriented by loading it straight into
  * a rotation matrix.
  */
-export function spinBasis(spin: SpinModel, daysSinceJ2000: number, centuries: number): Basis {
+export function spinBasis(
+  spin: SpinModel,
+  daysSinceJ2000: number,
+  centuries: number,
+  out: Basis = newBasis(),
+): Basis {
   const ra = (spin.poleRa + (spin.poleRaDot ?? 0) * centuries) * DEG;
   const dec = (spin.poleDec + (spin.poleDecDot ?? 0) * centuries) * DEG;
   const w = (spin.w0 + spin.wDot * daysSinceJ2000) * DEG;
 
-  const pole = raDecToVector(ra, dec);
-  // Node of the body equator on the ICRF equator.
-  const node: Vec3 = { x: -Math.sin(ra), y: Math.cos(ra), z: 0 };
-  const perp = cross(pole, node); // completes the right-handed set
+  // Pole, and the node of the body equator on the ICRF equator, as scalars:
+  // this runs for every body every frame and writes into `out`.
+  const cd = Math.cos(dec);
+  const px = cd * Math.cos(ra);
+  const py = cd * Math.sin(ra);
+  const pz = Math.sin(dec);
+  const nx = -Math.sin(ra);
+  const ny = Math.cos(ra);
+  // perp = pole x node, completing the right-handed set (node.z is 0).
+  const qx = -pz * ny;
+  const qy = pz * nx;
+  const qz = px * ny - py * nx;
 
   // Prime meridian, measured eastward from the node.
   const cw = Math.cos(w);
   const sw = Math.sin(w);
-  const x: Vec3 = {
-    x: node.x * cw + perp.x * sw,
-    y: node.y * cw + perp.y * sw,
-    z: node.z * cw + perp.z * sw,
-  };
-  const y = cross(pole, x);
+  const x = setVec(out.x, nx * cw + qx * sw, ny * cw + qy * sw, qz * sw);
+  const pole = setVec(out.z, px, py, pz);
+  setVec(
+    out.y,
+    pole.y * x.z - pole.z * x.y,
+    pole.z * x.x - pole.x * x.z,
+    pole.x * x.y - pole.y * x.x,
+  );
 
-  equatorialToEcliptic(pole);
-  equatorialToEcliptic(x);
-  equatorialToEcliptic(y);
-
-  return { x: normalize(x), y: normalize(y), z: normalize(pole) };
+  normalize(equatorialToEcliptic(out.x));
+  normalize(equatorialToEcliptic(out.y));
+  normalize(equatorialToEcliptic(out.z));
+  return out;
 }
 
 /**
@@ -240,6 +266,7 @@ export function tidallyLockedBasis(
   toParent: Vec3,
   orbitalVelocity: Vec3,
   parentPole: Vec3 | null = null,
+  out: Basis = newBasis(),
 ): Basis {
   // x-axis: toward the parent. `toParent` is the satellite's position relative
   // to its planet, so it points parent-to-body and negating it aims the prime
@@ -248,7 +275,7 @@ export function tidallyLockedBasis(
   // free choice: every real satellite map and shape model is drawn in it, so the
   // opposite convention renders all 459 moons half a turn out. `pnpm validate`
   // pins it by checking the sub-parent point lands at 0N 0E.
-  const x = normalize({ x: -toParent.x, y: -toParent.y, z: -toParent.z });
+  const x = normalize(setVec(out.x, -toParent.x, -toParent.y, -toParent.z));
   // Pole: orbit normal = r x v — but only up to sign. The orbit normal is the
   // *angular momentum*, and for a retrograde satellite that is the south pole,
   // not the north. Rendering a map on such a body without the flip puts its
@@ -259,10 +286,15 @@ export function tidallyLockedBasis(
   // Flips Triton, Phoebe and the six inner Uranian moons; leaves every prograde
   // satellite — including the Moon, whose orbit normal is 21 degrees off Earth's
   // pole but on the same side — exactly as it was.
-  let z = normalize(cross(toParent, orbitalVelocity));
+  const r = toParent;
+  const v = orbitalVelocity;
+  const z = normalize(
+    setVec(out.z, r.y * v.z - r.z * v.y, r.z * v.x - r.x * v.z, r.x * v.y - r.y * v.x),
+  );
   if (parentPole && dot(z, parentPole) < 0) {
-    z = { x: -z.x, y: -z.y, z: -z.z };
+    setVec(z, -z.x, -z.y, -z.z);
   }
-  const y = cross(z, x);
-  return { x, y: normalize(y), z };
+  // y = z x x
+  normalize(setVec(out.y, z.y * x.z - z.z * x.y, z.z * x.x - z.x * x.z, z.x * x.y - z.y * x.x));
+  return out;
 }
