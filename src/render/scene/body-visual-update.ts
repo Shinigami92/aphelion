@@ -8,15 +8,13 @@ import type { BodyVisual } from './visual.ts';
 import type { BufferGeometry } from 'three';
 import { BackSide, FrontSide, Matrix4, Quaternion, Vector3 } from 'three';
 import { vec2Uniform, vec3Uniform } from '../materials/uniforms.ts';
-import { seedFromName } from '../procedural/noise.ts';
-import { classifySurface } from '../procedural/surface-class.ts';
 import { proceduralSurface } from '../procedural/surface.ts';
 import { whenLoaded } from '../textures.ts';
 import { shadeRings, shadeRingShadow } from './body-visual-rings.ts';
 import { LOD_SEGMENTS, POLE_AXIS, QUALITY, SHELL_MESH_MARGIN } from './constants.ts';
 import { basisToMatrix } from './geometry.ts';
 import { applyEclipse, applyLighting, bodyOccluders, sunIntensity } from './lighting.ts';
-import { attachProceduralSurface } from './surface-maps.ts';
+import { attachProceduralSurface, proceduralOptions } from './surface-maps.ts';
 
 /** What updating a visual needs from the scene. */
 export interface VisualContext {
@@ -182,20 +180,7 @@ function shadeAtmosphere(
 function synthesiseSurface(visual: BodyVisual): void {
   const body = visual.body;
   visual.pendingProcedural = false;
-  const surface = proceduralSurface(`body:${body.key}`, {
-    color: body.color,
-    radiusKm: body.radiusKm,
-    surface:
-      body.key === 'io'
-        ? 'sulfurous'
-        : classifySurface({
-            parentKey: body.parent?.key ?? null,
-            name: body.name,
-            radiusKm: body.radiusKm,
-            isMoon: body.type === 'moon',
-          }),
-    seed: seedFromName(body.key),
-  });
+  const surface = proceduralSurface(`body:${body.key}`, proceduralOptions(body));
   void whenLoaded(surface, (synthesised) => {
     // A promoted minor planet's slot may have gone to another body meanwhile.
     if (visual.body === body) {

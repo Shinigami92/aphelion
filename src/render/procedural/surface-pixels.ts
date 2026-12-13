@@ -8,7 +8,7 @@ import { PROFILES } from './surface-class.ts';
 import { encodeRelief, normalMap, reliefHeights } from './surface-relief.ts';
 
 export interface ProceduralOptions {
-  /** Base colour, 0xrrggbb. */
+  /** Base colour, 0xrrggbb sRGB: the body's hue at its albedo's brightness. */
   color: number;
   /** Body radius in km — drives resolution and crater scaling. */
   radiusKm: number;
@@ -97,9 +97,9 @@ function writeAlbedo(
       const idx = j * width + i;
       const s = Math.max(0.12, Math.min(2.2, shade[idx] * frost));
       const o = idx * 4;
-      px[o] = clamp255(baseR * profile.tint[0] * s * 255);
-      px[o + 1] = clamp255(baseG * profile.tint[1] * s * 255);
-      px[o + 2] = clamp255(baseB * profile.tint[2] * s * 255);
+      px[o] = clamp255(baseR * s * 255);
+      px[o + 1] = clamp255(baseG * s * 255);
+      px[o + 2] = clamp255(baseB * s * 255);
       px[o + 3] = 255;
     }
   }
