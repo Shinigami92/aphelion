@@ -1,3 +1,5 @@
+// Shared by the minor-body points and the Lagrange markers: a tinted sprite
+// that fades out with distance.
 precision highp float;
 uniform sampler2D uSprite;
 uniform float uOpacity;

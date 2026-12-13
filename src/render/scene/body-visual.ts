@@ -57,7 +57,6 @@ function attachRelief(visual: BodyVisual, library: TextureLibrary): void {
     // uReliefStep follows the drawn LOD and is set per frame in updateVisual.
     u.uHasRelief.value = 1;
     visual.relief = relief;
-    material.needsUpdate = true;
   });
 }
 
@@ -72,10 +71,8 @@ function attachOptionalMap(
     return;
   }
   void whenLoaded(library.load(file), (tex) => {
-    tex.flipY = false;
     material.uniforms[slot].value = tex;
     material.uniforms[flag].value = 1;
-    material.needsUpdate = true;
   });
 }
 
@@ -108,9 +105,7 @@ function attachClouds(visual: BodyVisual, spec: BodySpec, deps: VisualDeps): voi
   visual.clouds = clouds;
   visual.cloudMaterial = cloudMaterial;
   void whenLoaded(library.load(spec.textures.clouds), (tex) => {
-    tex.flipY = false;
     cloudMaterial.uniforms.uMap.value = tex;
-    cloudMaterial.needsUpdate = true;
   });
 }
 
@@ -124,7 +119,6 @@ function attachImagery(visual: BodyVisual, deps: VisualDeps): void {
   if (library.available(mapFile)) {
     void whenLoaded(library.load(mapFile), (tex) => {
       material.uniforms.uMap.value = tex;
-      material.needsUpdate = true;
     });
   } else {
     visual.pendingProcedural = true;
@@ -203,9 +197,7 @@ function attachRing(visual: BodyVisual, ring: RingSpec, library: TextureLibrary)
 
   if (library.available(ring.texture)) {
     void whenLoaded(library.load(ring.texture), (tex) => {
-      tex.flipY = false;
       ringMaterial.uniforms.uTex.value = tex;
-      ringMaterial.needsUpdate = true;
     });
   }
 }

@@ -59,10 +59,8 @@ export class SunLayer {
     };
 
     void whenLoaded(library.load('sun.jpg'), (tex) => {
-      tex.flipY = false;
       material.uniforms.uMap.value = tex;
       material.uniforms.uHasMap.value = 1;
-      material.needsUpdate = true;
     });
   }
 

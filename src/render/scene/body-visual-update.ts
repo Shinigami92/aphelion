@@ -198,7 +198,6 @@ function synthesiseSurface(visual: BodyVisual): void {
     // A promoted minor planet's slot may have gone to another body meanwhile.
     if (visual.body === body) {
       visual.material.uniforms.uMap.value = tex;
-      visual.material.needsUpdate = true;
     }
   });
 }

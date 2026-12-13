@@ -115,7 +115,6 @@ export function steerByStick(
   // A stick takes control back the way a drag does; a flight left running
   // would fight it for the rest of its duration.
   cancelFlight(s);
-  s.interacted = true;
   s.lastInputAt = performance.now();
   if (s.mode === 'orbit') {
     steerOrbit(s, input, dt);

@@ -114,9 +114,9 @@ void main() {
   if (uHasNight == 1) {
     float night = 1.0 - clamp((ndl + 0.08) / 0.18, 0.0, 1.0);
     vec3 lights = srgbToLinear(texture2D(uNightMap, vUv).rgb);
-    // Dim the lights where the Moon's shadow falls: an eclipse does not
-    // switch the grid on.
-    lit += lights * night * 1.35 * mix(0.35, 1.0, 1.0 - eclipse * 0.0 + 0.0);
+    // Gated by the Sun's angle alone, not by the light that arrives: an
+    // eclipse darkens the day side without switching the grid on.
+    lit += lights * night * 1.35;
   }
 
   // Atmospheric rim: a thin warm band right at the terminator plus a cool

@@ -130,7 +130,6 @@ export class CameraInput {
     if (dx === 0 && dy === 0) {
       return;
     }
-    this.s.interacted = true;
     this.s.lastInputAt = performance.now();
 
     if (this.s.mode === 'free') {
@@ -162,7 +161,6 @@ export class CameraInput {
     if (this.s.mode === 'orbit' && this.pinchDistance > 0 && d > 0) {
       zoomBy(this.s, this.pinchDistance / d);
       panByScreen(this.s, centre.x - this.pinchCentre.x, centre.y - this.pinchCentre.y);
-      this.s.interacted = true;
       this.s.lastInputAt = performance.now();
     }
     this.pinchDistance = d;
@@ -185,7 +183,6 @@ export class CameraInput {
   private onWheel(ev: WheelEvent): void {
     ev.preventDefault();
     cancelFlight(this.s);
-    this.s.interacted = true;
     this.s.lastInputAt = performance.now();
 
     // A trackpad pinch arrives as a wheel event with ctrlKey set; plain

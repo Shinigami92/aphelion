@@ -44,15 +44,6 @@ export function equatorialToEcliptic(v: Vec3): Vec3 {
   return v;
 }
 
-/** Rotate an ecliptic J2000 vector into ICRF/equatorial J2000, in place. */
-export function eclipticToEquatorial(v: Vec3): Vec3 {
-  const y = v.y * COS_EPS - v.z * SIN_EPS;
-  const z = v.y * SIN_EPS + v.z * COS_EPS;
-  v.y = y;
-  v.z = z;
-  return v;
-}
-
 /** Unit vector for an equatorial right ascension / declination pair (radians). */
 export function raDecToVector(ra: number, dec: number): Vec3 {
   const cd = Math.cos(dec);

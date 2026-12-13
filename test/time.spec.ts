@@ -6,8 +6,7 @@
  * real changes only.
  */
 
-import type { TimeListener } from '../src/core/time.ts';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { parseUtc } from '../src/astro/calendar.ts';
 import { jdUtcToTt } from '../src/astro/timescales.ts';
 import { SEC_PER_DAY } from '../src/core/constants.ts';
@@ -124,31 +123,5 @@ describe('transport', () => {
     t.setPaused(true);
     t.resetRate();
     expect([t.rateIndex, t.direction, t.paused, t.jdUtc]).toEqual([0, 1, false, ECLIPSE_2024_JD]);
-  });
-});
-
-describe('listeners', () => {
-  it('hear real changes only, and stop after unsubscribing', () => {
-    const t = new TimeController(ECLIPSE_2024_JD);
-    const listener = vi.fn<TimeListener>();
-    const unsubscribe = t.subscribe(listener);
-
-    t.setJdUtc(ECLIPSE_2024_JD);
-    t.setPaused(false);
-    t.setDirection(1);
-    t.setRateIndex(0);
-    t.advance(0);
-    expect(listener).not.toHaveBeenCalled();
-
-    t.setPaused(true);
-    t.setDirection(-1);
-    t.faster();
-    t.step(1);
-    expect(listener).toHaveBeenCalledTimes(4);
-    expect(listener).toHaveBeenLastCalledWith(t);
-
-    unsubscribe();
-    t.step(1);
-    expect(listener).toHaveBeenCalledTimes(4);
   });
 });

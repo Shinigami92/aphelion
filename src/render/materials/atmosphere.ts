@@ -5,7 +5,7 @@ import { SUN_RADIUS_KM } from '../../core/constants.ts';
 // oxlint-disable-next-line import/no-unassigned-import -- registers the <aphelion_ray_sphere> and <aphelion_eclipse> chunks the fragment shader includes
 import './chunks.ts';
 import atmosphereFragmentShader from '../shaders/atmosphere.frag.glsl?raw';
-import atmosphereVertexShader from '../shaders/atmosphere.vert.glsl?raw';
+import atmosphereVertexShader from '../shaders/world-position.vert.glsl?raw';
 import { MAX_OCCLUDERS } from './uniforms.ts';
 
 export interface AtmosphereMaterialOptions {

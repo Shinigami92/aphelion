@@ -2,9 +2,9 @@
 
 import { AdditiveBlending, BackSide, ShaderMaterial, Texture, Vector3 } from 'three';
 import coronaFragmentShader from '../shaders/corona.frag.glsl?raw';
-import coronaVertexShader from '../shaders/corona.vert.glsl?raw';
+import sunVertexShader from '../shaders/shell.vert.glsl?raw';
 import sunFragmentShader from '../shaders/sun.frag.glsl?raw';
-import sunVertexShader from '../shaders/sun.vert.glsl?raw';
+import coronaVertexShader from '../shaders/world-position.vert.glsl?raw';
 import { prepare } from './chunks.ts';
 
 export function createSunMaterial(map: Texture | null): ShaderMaterial {

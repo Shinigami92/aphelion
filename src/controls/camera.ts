@@ -86,11 +86,6 @@ export class CameraController {
     return this.s.lastInputAt;
   }
 
-  /** Set when the user changes the view, so the UI can hide hints. */
-  get interacted(): boolean {
-    return this.s.interacted;
-  }
-
   // -- focus ---------------------------------------------------------------
 
   /** Focus a body, framed a few radii out. See `setFocus` in camera/orbit.ts. */

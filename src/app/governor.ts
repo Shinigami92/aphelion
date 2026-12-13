@@ -26,8 +26,8 @@ const IDLE_FPS = 10;
 const ACTIVE_LINGER_MS = 900;
 /**
  * Above this time rate the scene visibly moves on its own, so idling would look
- * like stutter rather than stillness. One hour per second moves Earth about
- 0.04 degrees along its orbit per frame at 10 fps.
+ * like stutter rather than stillness. At one hour per second Earth moves 0.04
+ * degrees along its orbit each second, and the Moon half a degree.
  */
 const MOVING_RATE = 3600;
 

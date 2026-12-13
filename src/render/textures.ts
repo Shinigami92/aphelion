@@ -91,11 +91,6 @@ export class TextureLibrary {
     return file !== null && file !== undefined && file !== '' && hasTexture(file);
   }
 
-  /** Already-decoded texture, if we have it. */
-  peek(file: string): Texture | null {
-    return this.cache.get(file) ?? null;
-  }
-
   /**
    * Load a texture. Resolves to null when the file is not in the manifest or
    * the decode fails, letting callers keep their procedural fallback.
@@ -217,14 +212,6 @@ export class TextureLibrary {
     await Promise.all(jobs);
   }
 
-  get progress(): { loaded: number; total: number } {
-    return { loaded: this.completed, total: this.requested };
-  }
-
-  get idle(): boolean {
-    return this.completed >= this.requested;
-  }
-
   onProgress(fn: LoadListener): () => void {
     this.listeners.add(fn);
     return () => {
@@ -236,13 +223,5 @@ export class TextureLibrary {
     for (const fn of this.listeners) {
       fn(this.completed, this.requested);
     }
-  }
-
-  dispose(): void {
-    for (const tex of this.cache.values()) {
-      tex.dispose();
-    }
-    this.cache.clear();
-    this.pending.clear();
   }
 }

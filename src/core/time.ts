@@ -66,8 +66,6 @@ export const JD_MAX = 2634167.5; // 2500-01-01
 const EPHEMERIS_BEST_MIN = 2378496.5; // 1800-01-01
 const EPHEMERIS_BEST_MAX = 2469807.5; // 2050-01-01
 
-export type TimeListener = (t: TimeController) => void;
-
 function clampJd(jd: number): number {
   if (!Number.isFinite(jd)) {
     return JD_MIN;
@@ -81,7 +79,6 @@ export class TimeController {
   private _rateIndex = 0;
   private _direction: 1 | -1 = 1;
   private _paused = false;
-  private listeners = new Set<TimeListener>();
 
   constructor(jdUtc: number = nowJdUtc()) {
     this._jdUtc = clampJd(jdUtc);
@@ -183,7 +180,6 @@ export class TimeController {
       return;
     }
     this._jdUtc = next;
-    this.emit();
   }
 
   setNow(): void {
@@ -207,7 +203,6 @@ export class TimeController {
       return;
     }
     this._paused = paused;
-    this.emit();
   }
 
   togglePause(): void {
@@ -219,12 +214,10 @@ export class TimeController {
       return;
     }
     this._direction = dir;
-    this.emit();
   }
 
   reverse(): void {
     this._direction = this._direction === 1 ? -1 : 1;
-    this.emit();
   }
 
   setRateIndex(index: number): void {
@@ -233,7 +226,6 @@ export class TimeController {
       return;
     }
     this._rateIndex = clamped;
-    this.emit();
   }
 
   faster(): void {
@@ -249,27 +241,11 @@ export class TimeController {
     this._rateIndex = 0;
     this._direction = 1;
     this._paused = false;
-    this.emit();
   }
 
   // -- formatting ----------------------------------------------------------
 
   formatUtc(withMs = false): string {
     return formatUtc(this._jdUtc, withMs);
-  }
-
-  // -- notification --------------------------------------------------------
-
-  subscribe(fn: TimeListener): () => void {
-    this.listeners.add(fn);
-    return () => {
-      this.listeners.delete(fn);
-    };
-  }
-
-  private emit(): void {
-    for (const fn of this.listeners) {
-      fn(this);
-    }
   }
 }

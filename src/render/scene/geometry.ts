@@ -1,14 +1,12 @@
 /** Geometry builders and small numeric helpers shared across the scene. */
 
 import type { Basis } from '../../astro/frames.ts';
-import type { ShaderMaterial } from 'three';
 import {
   BufferAttribute,
   BufferGeometry,
   InstancedBufferAttribute,
   InstancedBufferGeometry,
   Matrix4,
-  Vector2,
   Vector3,
 } from 'three';
 
@@ -205,18 +203,6 @@ export function float32Array(attribute: BufferAttribute): Float32Array {
     return array;
   }
   throw new TypeError(`[aphelion] attribute ${attribute.name} is not backed by a Float32Array`);
-}
-
-/** Push the viewport size to a points material, if it is one that sizes by it. */
-export function setViewport(
-  material: ShaderMaterial | null | undefined,
-  width: number,
-  height: number,
-): void {
-  const viewport: unknown = material?.uniforms.uViewport?.value;
-  if (viewport instanceof Vector2) {
-    viewport.set(width, height);
-  }
 }
 
 /** GLSL's smoothstep, on the CPU side. */

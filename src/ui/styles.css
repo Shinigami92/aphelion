@@ -1399,10 +1399,6 @@ body.is-mobile .browser__sort .btn {
   padding-bottom: 7px;
 }
 
-body.is-mobile .seg {
-  padding: 9px 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
   body.is-mobile .panel--browser,
   body.is-mobile .panel--info,

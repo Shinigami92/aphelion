@@ -29,7 +29,6 @@ export function restoreView(
     s.distance = s.targetDistance;
   }
   s.mode = 'orbit';
-  s.focusTransition = 1;
 }
 
 /**
@@ -89,5 +88,4 @@ export function restoreFreeView(
   // Keep the orbit state coherent so pressing V is not a jump.
   s.distance = Math.max(s.freePosition.length(), 1e-4);
   s.targetDistance = s.distance;
-  s.focusTransition = 1;
 }

@@ -115,10 +115,6 @@ export function setFocus(
     s.distance = s.targetDistance;
     s.azimuth = s.targetAzimuth;
     s.elevation = s.targetElevation;
-    s.focusTransition = 1;
-  } else {
-    // Ease in from wherever we were.
-    s.focusTransition = 0;
   }
   s.mode = 'orbit';
 }
@@ -207,7 +203,6 @@ export function updateOrbit(s: CameraState, dt: number): void {
   s.elevation += (s.targetElevation - s.elevation) * k;
   s.distance += (s.targetDistance - s.distance) * k;
   s.roll += (s.targetRoll - s.roll) * k;
-  s.focusTransition += (1 - s.focusTransition) * k;
 
   // The focus sits at the render-space origin.
   orbitOffset(s.distance, s.azimuth, s.elevation, s.camera.position).add(s.panOffset);

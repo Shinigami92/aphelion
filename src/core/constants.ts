@@ -30,9 +30,6 @@ export const SEC_PER_DAY = 86_400;
 /** Obliquity of the ecliptic at J2000.0 (arcsec 84381.406 → radians). */
 export const OBLIQUITY_J2000 = (84381.406 / 3600) * DEG;
 
-/** Speed of light, km/s — used for light-time correction. */
-export const C_KM_S = 299_792.458;
-
 /** Gravitational parameters (GM), km^3/s^2. */
 export const GM = {
   sun: 1.32712440018e11,
@@ -57,8 +54,6 @@ export const MOON_BARY_FRACTION = 1 / (1 + EARTH_MOON_MASS_RATIO);
 
 /** Solar constants. */
 export const SUN_RADIUS_KM = 695_700;
-/** Absolute visual magnitude scaling reference: solar irradiance at 1 AU, W/m^2. */
-export const SOLAR_IRRADIANCE_1AU = 1361;
 
 // ---------------------------------------------------------------------------
 // Rendering scale
@@ -71,6 +66,3 @@ export const SOLAR_IRRADIANCE_1AU = 1361;
  *     dynamic near/far planes rather than by shrinking the world).
  */
 export const SCENE_UNIT_KM = 1000;
-
-export const kmToUnits = (km: number): number => km / SCENE_UNIT_KM;
-export const unitsToKm = (u: number): number => u * SCENE_UNIT_KM;
