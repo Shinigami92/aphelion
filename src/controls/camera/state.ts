@@ -82,6 +82,9 @@ export class CameraState {
    */
   nearestSurface = Infinity;
 
+  /** Distance to the far edge of everything drawable, scene units; 0 until told. */
+  sceneReach = 0;
+
   /** performance.now() of the last real user input. */
   lastInputAt = -Infinity;
 

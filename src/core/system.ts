@@ -234,8 +234,9 @@ export class SolarSystem {
     scale: ScaleModel,
     segments = 512,
     into?: Float32Array,
+    anchor?: Vec3,
   ): Float32Array | null {
-    return orbitPolyline(body, this, scale, segments, into);
+    return orbitPolyline(body, this, scale, segments, into, anchor);
   }
 
   /** All bodies of a type, in catalogue order. */
