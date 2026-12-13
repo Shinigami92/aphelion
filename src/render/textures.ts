@@ -11,12 +11,13 @@
  * waits on a 14 MB Mercury.
  */
 
-import type { Texture } from 'three';
 import {
+  ImageBitmapLoader,
   LinearFilter,
   LinearMipmapLinearFilter,
   NoColorSpace,
   RepeatWrapping,
+  Texture,
   TextureLoader,
 } from 'three';
 import { hasTexture } from '../data/generated/textures.ts';
@@ -43,8 +44,36 @@ export async function whenLoaded(
   }
 }
 
+/**
+ * Load `url` as a texture, decoding it off the main thread where the browser
+ * can. A `TextureLoader` hands over an <img>, which the browser decodes only
+ * when WebGL first uploads it, synchronously and on the main thread: the
+ * 8k maps held the page for close to two seconds at boot that way.
+ *
+ * The bitmap is decoded exactly as WebGL used to read the image. Every map
+ * here is uploaded untagged, which turns WebGL's colour-space conversion
+ * off; the relief maps depend on that, since they carry heights in their
+ * colour bytes. No texture flips on upload, which an ImageBitmap could not
+ * do anyway.
+ */
+function loadTexture(url: string, onLoad: (tex: Texture) => void, onError: () => void): void {
+  if (typeof createImageBitmap === 'undefined') {
+    new TextureLoader().load(url, onLoad, undefined, onError);
+    return;
+  }
+  const loader = new ImageBitmapLoader();
+  loader.setOptions({ colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  loader.load(
+    url,
+    (bitmap) => {
+      onLoad(new Texture(bitmap));
+    },
+    undefined,
+    onError,
+  );
+}
+
 export class TextureLibrary {
-  private loader = new TextureLoader();
   private cache = new Map<string, Texture>();
   private pending = new Map<string, Promise<Texture | null>>();
   private anisotropy = 8;
@@ -157,7 +186,7 @@ export class TextureLibrary {
     this.emit();
 
     const promise = new Promise<Texture | null>((resolve) => {
-      this.loader.load(
+      loadTexture(
         url,
         (tex) => {
           configure(tex);
@@ -167,7 +196,6 @@ export class TextureLibrary {
           this.emit();
           resolve(tex);
         },
-        undefined,
         () => {
           // A missing or corrupt file is not fatal: the caller keeps its
           // procedural texture and the app carries on.

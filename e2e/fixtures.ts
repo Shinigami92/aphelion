@@ -130,21 +130,26 @@ export async function settle(page: Page): Promise<void> {
   await page.waitForFunction(() => !window.aphelion.camera.isSettling, undefined, {
     timeout: 30_000,
   });
+  // Then for frames drawn after that. Procedural surfaces arrive from a
+  // worker, and a body that has just grown big enough asks for one on the
+  // next frame, so the count restarts on any frame with one outstanding.
+  // Counted on the renderer, not with requestAnimationFrame: `pace` lets one
+  // callback run per frame, and the app's own loop always takes it.
   await page.evaluate(
     async (frames) =>
       new Promise<void>((resolve) => {
         const { scene } = window.aphelion;
         const render = scene.render.bind(scene);
-        let left = frames;
+        let quiet = 0;
         scene.render = (camera): void => {
           render(camera);
-          left--;
-          if (left === 0) {
+          quiet = window.aphelion.surfacesPending === 0 ? quiet + 1 : 0;
+          if (quiet === frames) {
             resolve();
           }
         };
       }),
-    2,
+    4,
   );
 }
 
