@@ -2,22 +2,29 @@
 
 import type { RingBand } from '../../data/body-spec.ts';
 import type { Texture } from 'three';
-import { CanvasTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping } from 'three';
+import { ClampToEdgeWrapping, DataTexture, LinearFilter, LinearMipmapLinearFilter } from 'three';
 import { cache, clamp255 } from './cache.ts';
 import { mulberry32 } from './noise.ts';
 
-/** A 1 x `width` canvas, its context and the pixel buffer to fill. */
-function createStrip(width: number): {
-  canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
-  img: ImageData;
-} {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = 1;
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(width, 1);
-  return { canvas, ctx, img };
+/**
+ * A 1 x `width` RGBA strip as a texture, filtered across the ring and clamped
+ * at both ends.
+ *
+ * Raw bytes rather than a 2D canvas: a canvas stores colour premultiplied by
+ * alpha, so a texel at the 1/255 floor that faint rings rely on kept almost
+ * nothing of its colour by the time it reached the GPU. And clamped rather
+ * than repeating: repeat made linear filtering blend the outer edge into the
+ * inner one, so each edge of the ring showed a trace of the other.
+ */
+function stripTexture(px: Uint8Array, width: number): DataTexture {
+  const tex = new DataTexture(px, width, 1);
+  tex.wrapS = ClampToEdgeWrapping;
+  tex.wrapT = ClampToEdgeWrapping;
+  tex.magFilter = LinearFilter;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.generateMipmaps = true;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 /**
@@ -55,8 +62,7 @@ export function proceduralRing(
   }
 
   const width = 1024;
-  const { canvas, ctx, img } = createStrip(width);
-  const px = img.data;
+  const px = new Uint8Array(width * 4);
 
   const rng = mulberry32(opts.seed);
   const r = ((opts.color >> 16) & 255) / 255;
@@ -82,18 +88,15 @@ export function proceduralRing(
     px[o + 2] = clamp255(b * 255);
     px[o + 3] = clamp255(alpha * 255);
   }
-  ctx.putImageData(img, 0, 0);
 
-  const tex = new CanvasTexture(canvas);
-  tex.wrapS = RepeatWrapping;
-  tex.needsUpdate = true;
+  const tex = stripTexture(px, width);
   cache.set(cacheKey, tex);
   return tex;
 }
 
 /** Integrate the bands crossing texel `i` and write its colour and opacity. */
 function writeProfileTexel(
-  px: Uint8ClampedArray,
+  px: Uint8Array,
   i: number,
   opts: { bands: ReadonlyArray<RingBand>; innerKm: number },
   texelKm: number,
@@ -166,8 +169,7 @@ export function ringProfile(
 
   // Fine enough that Uranus's narrowest ring still lands inside a texel or two.
   const width = 4096;
-  const { canvas, ctx, img } = createStrip(width);
-  const px = img.data;
+  const px = new Uint8Array(width * 4);
 
   const spanKm = opts.outerKm - opts.innerKm;
   const texelKm = spanKm / width;
@@ -175,10 +177,8 @@ export function ringProfile(
   for (let i = 0; i < width; i++) {
     writeProfileTexel(px, i, opts, texelKm);
   }
-  ctx.putImageData(img, 0, 0);
 
-  const tex = new CanvasTexture(canvas);
-  tex.wrapS = RepeatWrapping;
+  const tex = stripTexture(px, width);
   // Mipmaps stay on, and they are doing something specific here. These profiles
   // are mostly vacuum punctuated by very narrow features — Uranus's epsilon
   // ring is 59 km inside a 9,700 km strip — so at any real viewing distance a
@@ -188,10 +188,6 @@ export function ringProfile(
   // right radius. Averaging is the correct answer; the brightness lost to it is
   // restored explicitly, and only in explore scale, by the ring material's
   // visibility boost.
-  tex.minFilter = LinearMipmapLinearFilter;
-  tex.magFilter = LinearFilter;
-  tex.generateMipmaps = true;
-  tex.needsUpdate = true;
   cache.set(cacheKey, tex);
   return tex;
 }

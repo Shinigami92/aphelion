@@ -165,11 +165,14 @@ export class LagrangeLayer {
     const positionArray = float32Array(positions);
     const fadeArray = float32Array(fades);
 
+    // Relative to the focus, for float32's sake; see MinorPointsLayer.update.
+    const origin = this.state.origin;
+    points.position.copy(origin);
     for (let i = 0; i < this.lagrangeBodies.length; i++) {
       const body = this.lagrangeBodies[i];
-      positionArray[i * 3] = body.scene.x;
-      positionArray[i * 3 + 1] = body.scene.y;
-      positionArray[i * 3 + 2] = body.scene.z;
+      positionArray[i * 3] = body.scene.x - origin.x;
+      positionArray[i * 3 + 1] = body.scene.y - origin.y;
+      positionArray[i * 3 + 2] = body.scene.z - origin.z;
       // The points of other planets stay drawn but recede: they are still worth
       // seeing at whole-system range — Jupiter's L4 and L5 sit in the middle of
       // the two Trojan camps — without competing with the set being explained.

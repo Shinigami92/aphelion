@@ -10,6 +10,7 @@
  */
 
 import type { Vec3 } from '../src/astro/kepler.ts';
+import type { SimBody } from '../src/core/system.ts';
 import type { BodySpec } from '../src/data/body-spec.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { spinBasis } from '../src/astro/frames.ts';
@@ -68,4 +69,23 @@ describe('rotation facts', () => {
       expect(spec.facts.rotationHours < 0).toBe(spec.facts.axialTilt > 90);
     },
   );
+});
+
+/** Catalogued minor planets with no spec of their own, so no measured pole. */
+const unmeasured = (): SimBody[] =>
+  system.bodies.filter((b) => b.small !== null && b.spec === null);
+
+describe('minor planets without a measured pole', () => {
+  beforeAll(() => {
+    system.update(J2000, settledAt('true'));
+  });
+
+  it('spin about the ecliptic pole, as their comment says', () => {
+    const minor = unmeasured();
+    expect(minor.length).toBeGreaterThan(100);
+    const ecliptic: Vec3 = { x: 0, y: 0, z: 1 };
+    const worst = Math.max(...minor.map((b) => angleBetween(b.orientation.z, ecliptic)));
+    // The ICRF pole they used to spin about is 23.4° away.
+    expect(worst).toBeLessThan(1e-9);
+  });
 });

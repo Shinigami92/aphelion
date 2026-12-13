@@ -6,7 +6,8 @@ import type { SceneToggles } from './types.ts';
 import type { BodyVisual } from './visual.ts';
 import type { PerspectiveCamera, Vector2 } from 'three';
 import { Vector3 } from 'three';
-import { SHAPE_APPARENT_PX } from './constants.ts';
+import { LAGRANGE_MARKER_PX, SHAPE_APPARENT_PX } from './constants.ts';
+import { activeLagrangeHost } from './lagrange.ts';
 
 /** A body reduced to what the hit test needs: where it is and how big. */
 interface PickPoint {
@@ -178,6 +179,24 @@ function clusterPrimary(
   tolerance: number,
   state: FrameState,
 ): Candidate {
+  // A Lagrange marker being explained, the active planet's five or the
+  // selected one, is drawn as a reticle, not a speck: a click on the reticle
+  // means the point, even inside its planet's reach. Only where the planet's
+  // own dot is nearer the cursor, as when the two overlap from far away, does
+  // the click fall through to the planet. The other planets' markers are
+  // drawn faint and keep resolving to their planet like any speck.
+  if (
+    body.type === 'lagrange' &&
+    body.parent &&
+    (body.lagrange!.secondary === activeLagrangeHost(state) || body === state.selected)
+  ) {
+    const own = Math.hypot(point.x - clientX, point.y - clientY);
+    const planet = projectForPick(body.parent, view, state);
+    const toPlanet = planet ? Math.hypot(planet.x - clientX, planet.y - clientY) : Infinity;
+    if (own <= LAGRANGE_MARKER_PX * 0.5 && own < toPlanet) {
+      return { body, point };
+    }
+  }
   let current = body;
   let currentPoint = point;
   while (current.parent && currentPoint.apparent < SHAPE_APPARENT_PX) {

@@ -95,7 +95,11 @@ function stampCrater(
     const iSpan = Math.min(width / 2, (halfSpan / (Math.PI * 2)) * width + 1);
     const iCentre = (lonC / (Math.PI * 2)) * width - 0.5;
 
-    for (let ii = Math.floor(iCentre - iSpan); ii <= Math.ceil(iCentre + iSpan); ii++) {
+    // Near the poles the span reaches all the way round, and the range below
+    // would then cover a column or two twice and stamp them twice over.
+    const first = Math.floor(iCentre - iSpan);
+    const last = Math.min(Math.ceil(iCentre + iSpan), first + width - 1);
+    for (let ii = first; ii <= last; ii++) {
       const i = ((ii % width) + width) % width;
       const lon = ((i + 0.5) / width) * Math.PI * 2;
       const dotp = cosLat * Math.cos(lon) * cr.x + cosLat * Math.sin(lon) * cr.y + sinLat * cr.z;

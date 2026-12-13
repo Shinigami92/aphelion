@@ -56,9 +56,12 @@ void main() {
   bool sameSide = sunSide * viewSide > 0.0;
   float brightness = sameSide ? reflected : reflected * 0.28;
 
-  // Grazing views pile up optical depth.
+  // Grazing views pile up optical depth. Near edge-on the result is eased
+  // back down, smoothly: a hard step at one angle drew a visible line across
+  // the rings where the view crossed it.
   float grazing = clamp(abs(viewSide), 0.06, 1.0);
-  alpha = clamp(alpha / grazing * mix(1.0, 0.55, step(abs(viewSide), 0.12)), 0.0, 1.0);
+  float edgeOn = 1.0 - smoothstep(0.08, 0.16, abs(viewSide));
+  alpha = clamp(alpha / grazing * mix(1.0, 0.55, edgeOn), 0.0, 1.0);
 
   vec3 colour = albedo * brightness * shadow * mix(1.0, uExploreBrightness, uScaleBlend);
   gl_FragColor = vec4(colour, alpha);
