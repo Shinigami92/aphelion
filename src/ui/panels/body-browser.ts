@@ -120,6 +120,7 @@ export class BodyBrowser {
     const segmented = el('div', 'segmented');
     for (const option of MOON_SORTS) {
       const btn = el('button', 'btn', option.label);
+      btn.type = 'button';
       btn.title = option.title;
       btn.addEventListener('click', () => {
         if (this.moonSort === option.mode) {
@@ -140,6 +141,7 @@ export class BodyBrowser {
   private refreshSortRow(): void {
     for (const { mode, node } of this.sortButtons) {
       node.classList.toggle('btn--active', mode === this.moonSort);
+      node.setAttribute('aria-pressed', String(mode === this.moonSort));
     }
   }
 

@@ -14,7 +14,8 @@
   --border-strong: rgba(150, 180, 220, 0.28);
   --text: #dce4f0;
   --text-dim: #8794a8;
-  --text-faint: #5a6675;
+  /* 5.3:1 on the panels, past WCAG AA's 4.5:1; #5a6675 was 3.3:1. */
+  --text-faint: #7b8799;
   --accent: #6fb3ff;
   --accent-dim: rgba(111, 179, 255, 0.15);
   --warn: #ffb35c;
@@ -26,6 +27,29 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Controls that began as divs and are buttons now, so Tab reaches them and
+   Space or Enter works them. Without the user agent's button look they draw
+   exactly as before; each one's own rule below sets what it needs. */
+.toggle,
+.clock,
+.row__main,
+.row__toggle {
+  appearance: none;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+
+/* One focus ring for every control, shown for keyboard focus only. */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
 }
 
 html,
@@ -213,6 +237,10 @@ body {
 /* ------------------------------------------------------------------ time --- */
 
 .clock {
+  display: block;
+  /* The negative side margins let the hover tint reach past the text; a
+     button does not stretch on its own, so it is sized to match. */
+  width: calc(100% + 10px);
   font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   font-size: 20px;
@@ -346,7 +374,6 @@ input[type='range'] {
   height: 3px;
   background: rgba(255, 255, 255, 0.14);
   border-radius: 3px;
-  outline: none;
 }
 
 input[type='range']::-webkit-slider-thumb {
@@ -515,6 +542,22 @@ input[type='range']::-webkit-slider-thumb {
   box-shadow: 0 0 5px currentColor;
 }
 
+.row__main {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+/* Inside the list's scroll box an outer ring would be clipped. */
+.row__main:focus-visible,
+.row__toggle:focus-visible {
+  outline-offset: -2px;
+}
+
 .row__name {
   flex: 1;
   font-size: 12px;
@@ -537,6 +580,7 @@ input[type='range']::-webkit-slider-thumb {
   color: var(--text-faint);
   font-size: 9px;
   flex: 0 0 auto;
+  cursor: pointer;
 }
 
 .row__toggle:hover {
@@ -662,6 +706,7 @@ input[type='range']::-webkit-slider-thumb {
 
 .toggle {
   display: flex;
+  width: 100%;
   align-items: center;
   gap: 6px;
   font-size: 11px;
@@ -843,20 +888,38 @@ input[type='range']::-webkit-slider-thumb {
 
 /* ----------------------------------------------------------------- help --- */
 
+/* A modal <dialog> that fills the viewport. The dimmed area is the dialog
+   itself rather than its ::backdrop, so a click anywhere lands on it and
+   closes it. Only the open state sets `display`: a rule on .help alone would
+   override the user agent's display: none and show it closed. */
 .help {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
   background: rgba(4, 6, 10, 0.86);
   backdrop-filter: blur(8px);
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   padding: 32px;
 }
 
-.help[hidden] {
-  display: none;
+.help[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.help::backdrop {
+  background: transparent;
+}
+
+/* Focused on open so the dialog starts at the top; it is not a control. */
+.help__panel:focus-visible {
+  outline: none;
 }
 
 .help__panel {
@@ -1303,6 +1366,19 @@ body.is-mobile .panel--info .chip--collapse,
 body.is-mobile .panel--toggles .chip--collapse,
 body.is-mobile .panel--minimap .chip--collapse {
   display: none;
+}
+
+/* The header chips (help, and the clock's chevron) at WCAG 2.2's 24 px
+   minimum target rather than 17 px. */
+body.is-mobile .chip {
+  width: 24px;
+  height: 24px;
+  font-size: 13px;
+}
+
+/* iOS zooms into any focused field under 16 px, now that zoom is allowed. */
+body.is-mobile .search {
+  font-size: 16px;
 }
 
 /* Bigger hit areas for the two dense controls. */

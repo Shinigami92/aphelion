@@ -39,8 +39,20 @@ describe('which keys the app takes', () => {
     }
   });
 
+  it('lets a button reached with the keyboard keep Space and Enter', () => {
+    expect(appHandlesKey(press(' '), 'pressable')).toBe(false);
+    expect(appHandlesKey(press('Enter'), 'pressable')).toBe(false);
+    for (const key of ['t', 'v', '[', 'w', 'h']) {
+      expect(appHandlesKey(press(key), 'pressable')).toBe(true);
+    }
+  });
+
+  it('still pauses on Space when a button only holds focus from a click', () => {
+    expect(appHandlesKey(press(' '), 'control')).toBe(true);
+  });
+
   it('only cycles planets with Tab when nothing else has focus', () => {
-    const targets: KeyTarget[] = ['control', 'slider', 'text'];
+    const targets: KeyTarget[] = ['control', 'pressable', 'slider', 'text'];
     for (const target of targets) {
       expect(appHandlesKey(press('Tab'), target)).toBe(false);
     }

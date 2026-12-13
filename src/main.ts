@@ -113,7 +113,7 @@ camera.attach(canvas);
 /** Canonical home for source, data provenance and licences. */
 const REPO_URL = 'https://github.com/Shinigami92/aphelion';
 
-const help = new HelpOverlay(need('help'), REPO_URL);
+const help = new HelpOverlay(need('help', HTMLDialogElement), REPO_URL);
 const timePanel = new TimePanel(need('time-panel'), time, () => {
   help.toggle();
 });
