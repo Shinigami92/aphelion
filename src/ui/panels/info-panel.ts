@@ -2,7 +2,7 @@
 
 import type { SimBody, SolarSystem } from '../../core/system.ts';
 import type { FactRow } from './info-facts.ts';
-import { el } from './dom.ts';
+import { el, panelShown, setText } from './dom.ts';
 import { fmt } from './format.ts';
 import { liveRows } from './info-facts.ts';
 import { badgeFlags, compositionRows, factSections } from './info-sections.ts';
@@ -20,6 +20,9 @@ export class InfoPanel {
   private ringsEl = el('div', 'rings');
 
   private current: SimBody | null = null;
+  /** The live rows on screen, by label and wrap flag, and their value cells. */
+  private liveShape = '';
+  private liveValues: HTMLElement[] = [];
 
   head = el('div', 'info__head');
   body = el('div', 'panel__body');
@@ -70,15 +73,19 @@ export class InfoPanel {
     this.buildComposition(body);
   }
 
-  private rowsInto(target: HTMLElement, rows: FactRow[]): void {
+  /** Replace a fact grid's rows; returns the value cells, in order. */
+  private rowsInto(target: HTMLElement, rows: FactRow[]): HTMLElement[] {
     target.textContent = '';
+    const values: HTMLElement[] = [];
     for (const [key, value, wrap] of rows) {
       if (!value) {
         continue;
       }
-      target.append(el('div', 'facts__key', key));
-      target.append(el('div', `facts__val${wrap === true ? ' facts__val--wrap' : ''}`, value));
+      const cell = el('div', `facts__val${wrap === true ? ' facts__val--wrap' : ''}`, value);
+      target.append(el('div', 'facts__key', key), cell);
+      values.push(cell);
     }
+    return values;
   }
 
   private buildComposition(body: SimBody): void {
@@ -108,12 +115,30 @@ export class InfoPanel {
     }
   }
 
-  /** Live values that change every frame. See `liveRows` in info-facts.ts. */
+  /**
+   * Live values that change every frame. See `liveRows` in info-facts.ts.
+   *
+   * The rows are built once and then only their changed values are written,
+   * so a reader can select a number to copy it; rebuilding them every frame
+   * cleared the selection at once. Nothing is computed while the panel is
+   * folded or its phone sheet is closed.
+   */
   update(system: SolarSystem, focus: SimBody, cameraDistanceKm: number, cameraRadii: number): void {
     const body = this.current;
-    if (!body) {
+    if (!body || !panelShown(this.host, this.body)) {
       return;
     }
-    this.rowsInto(this.liveFacts, liveRows(system, body, focus, cameraDistanceKm, cameraRadii));
+    const rows = liveRows(system, body, focus, cameraDistanceKm, cameraRadii).filter(
+      ([, value]) => value,
+    );
+    const shape = rows.map(([key, , wrap]) => `${key}|${wrap === true}`).join('\n');
+    if (shape !== this.liveShape) {
+      this.liveShape = shape;
+      this.liveValues = this.rowsInto(this.liveFacts, rows);
+      return;
+    }
+    rows.forEach(([, value], i) => {
+      setText(this.liveValues[i], value);
+    });
   }
 }

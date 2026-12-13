@@ -5,6 +5,7 @@ import type { FrameState } from './state.ts';
 import type { PerspectiveCamera } from 'three';
 import { Vector3 } from 'three';
 import { LAGRANGE_MARKER_PX, MAJOR_MOON_RADIUS } from './constants.ts';
+import { LabelSlot } from './label-slot.ts';
 import { activeLagrangeHost } from './lagrange.ts';
 
 // Scratch values, reused every frame so the hot paths do not allocate.
@@ -13,7 +14,7 @@ const tmpVec2 = new Vector3();
 
 export class LabelLayer {
   private labelHost: HTMLElement | null = null;
-  private labelPool: HTMLElement[] = [];
+  private labelPool: LabelSlot[] = [];
   private candidateList: SimBody[] = [];
 
   constructor(private readonly state: FrameState) {}
@@ -40,9 +41,7 @@ export class LabelLayer {
 
     if (this.state.toggles.labels === 'none') {
       this.candidateList = [];
-      for (const el of this.labelPool) {
-        el.style.display = 'none';
-      }
+      this.hideFrom(0);
       return;
     }
 
@@ -50,9 +49,7 @@ export class LabelLayer {
     this.candidateList = candidates;
     // Still collected: the headset's labels are drawn for these same bodies.
     if (this.state.overlayOnPage) {
-      for (const el of this.labelPool) {
-        el.style.display = 'none';
-      }
+      this.hideFrom(0);
       return;
     }
     let used = 0;
@@ -64,8 +61,12 @@ export class LabelLayer {
         used++;
       }
     }
-    for (let i = used; i < this.labelPool.length; i++) {
-      this.labelPool[i].style.display = 'none';
+    this.hideFrom(used);
+  }
+
+  private hideFrom(index: number): void {
+    for (let i = index; i < this.labelPool.length; i++) {
+      this.labelPool[i].hide();
     }
   }
 
@@ -133,26 +134,23 @@ export class LabelLayer {
       return false;
     }
 
-    const el = this.labelElement(index);
-    el.style.display = 'block';
-    el.style.transform = `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${(y - Math.min(apparent, 40) - 12).toFixed(1)}px)`;
-    const isSelected = body === this.state.selected;
-    el.textContent = body.name;
-    el.className = `label label--${body.type}${isSelected ? ' label--selected' : ''}`;
-    el.style.opacity = String(
-      isSelected ? 1 : body.type === 'moon' || body.type === 'asteroid' ? 0.62 : 0.9,
+    this.slot(index).show(
+      body,
+      body === this.state.selected,
+      `translate(-50%, -50%) translate(${x.toFixed(1)}px, ${(y - Math.min(apparent, 40) - 12).toFixed(1)}px)`,
     );
     return true;
   }
 
-  private labelElement(index: number): HTMLElement {
-    let el: HTMLElement | undefined = this.labelPool[index];
-    if (el === undefined) {
-      el = document.createElement('div');
+  private slot(index: number): LabelSlot {
+    let slot: LabelSlot | undefined = this.labelPool[index];
+    if (slot === undefined) {
+      const el = document.createElement('div');
       el.className = 'label';
       this.labelHost!.append(el);
-      this.labelPool[index] = el;
+      slot = new LabelSlot(el);
+      this.labelPool[index] = slot;
     }
-    return el;
+    return slot;
   }
 }
