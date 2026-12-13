@@ -196,6 +196,26 @@ describe('orbitPolyline', () => {
   });
 });
 
+describe('orbitPolyline anchor', () => {
+  const scale = settledAt('explore');
+
+  it('stores the vertices about the anchor, so the ones near it are small', () => {
+    system.update(JD_TT, scale);
+    const pluto = body('pluto');
+    const plain = system.orbitPolyline(pluto, scale, 64)!;
+    const anchor = { x: pluto.scene.x, y: pluto.scene.y, z: pluto.scene.z };
+    const anchored = system.orbitPolyline(pluto, scale, 64, undefined, anchor)!;
+    let nearest = Infinity;
+    for (let i = 0; i < plain.length; i += 3) {
+      expect(anchored[i] + anchor.x).toBeCloseTo(plain[i], -1);
+      nearest = Math.min(nearest, Math.hypot(anchored[i], anchored[i + 1], anchored[i + 2]));
+    }
+    // A million units from the Sun, but within one segment of the anchor.
+    expect(length(pluto.scene)).toBeGreaterThan(1e6);
+    expect(nearest).toBeLessThan((2 * Math.PI * length(pluto.scene)) / 64);
+  });
+});
+
 describe('queries', () => {
   it('lists moons of a body largest first', () => {
     const moons = system.moonsOf('jupiter');

@@ -213,6 +213,14 @@ export class CameraController {
     this.s.nearestSurface = distance;
   }
 
+  /**
+   * Distance to the far edge of everything drawable, scene units, which the far
+   * plane must clear. Supplied per frame by the caller, like the clearance.
+   */
+  setSceneReach(distance: number): void {
+    this.s.sceneReach = distance;
+  }
+
   setAspect(aspect: number): void {
     this.s.camera.aspect = aspect;
     this.s.camera.updateProjectionMatrix();

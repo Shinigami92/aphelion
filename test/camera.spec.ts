@@ -13,9 +13,11 @@
 
 import type { SimBody } from '../src/core/system.ts';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { sceneReach } from '../src/app/clearance.ts';
 import { parseUtc } from '../src/astro/calendar.ts';
 import { jdUtcToTt } from '../src/astro/timescales.ts';
 import { CameraController } from '../src/controls/camera.ts';
+import { AU_KM } from '../src/core/constants.ts';
 import { ScaleModel } from '../src/core/scale.ts';
 import { SolarSystem } from '../src/core/system.ts';
 
@@ -134,6 +136,22 @@ describe('orbit mode', () => {
     run(c, 120);
     expect(c.focus?.key).toBe('sun');
     expect(pose(c)).toMatchSnapshot();
+  });
+});
+
+describe('clip planes', () => {
+  it('pushes the far plane past the farthest orbit, even parked close to a planet', () => {
+    // At 4.2 Earth radii the window around the focus alone stops near 1.4
+    // million units, short of Eris; the sednoids reach past a thousand AU.
+    const scale = new ScaleModel();
+    scale.setMode('explore');
+    scale.snap();
+    const c = fresh();
+    const reach = sceneReach(c, system, body('earth'), scale);
+    expect(reach).toBeGreaterThan(scale.heliocentricDistance(1000 * AU_KM));
+    c.setSceneReach(reach);
+    c.update(FRAME);
+    expect(c.camera.far).toBeGreaterThan(reach);
   });
 });
 

@@ -25,6 +25,13 @@ import type { CameraState } from './state.ts';
  * agree. The clearance can also be negative, when the camera is inside a
  * body; the floor handles that, and a tiny near plane is what you want there
  * anyway so you can see back out.
+ *
+ * The far plane also has to clear the whole system, wherever the camera is:
+ * `sceneReach`, supplied by the caller. The window above stops at 40,000
+ * times the focus distance, which close to a small body is less than the
+ * distance to the outer orbits. The log depth buffer resolves depth relative
+ * to distance, so a far plane a hundred times further costs only a third of
+ * its precision, never a z-fight.
  */
 export function updateProjection(s: CameraState): void {
   const toFocusSurface = s.focus ? Math.max(s.distance - s.focus.sceneRadius, 1e-5) : s.distance;
@@ -32,7 +39,7 @@ export function updateProjection(s: CameraState): void {
   const room = Math.max(Math.min(toFocusSurface, clearance), 1e-5);
 
   const near = Math.max(1e-5, Math.min(room * 0.02, s.distance * 0.01));
-  const far = Math.max(near * 1e6, s.distance * 4e4 + 1e6);
+  const far = Math.max(near * 1e6, s.distance * 4e4 + 1e6, s.sceneReach * 1.01);
   if (s.camera.near !== near || s.camera.far !== far) {
     s.camera.near = near;
     s.camera.far = far;

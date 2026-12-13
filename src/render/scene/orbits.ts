@@ -4,14 +4,28 @@ import type { ScaleModel } from '../../core/scale.ts';
 import type { SimBody, SolarSystem } from '../../core/system.ts';
 import type { FrameState } from './state.ts';
 import type { ShaderMaterial } from 'three';
-import { BufferAttribute, BufferGeometry, Group, Line } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Line, Vector3 } from 'three';
 import { createOrbitMaterial } from '../materials/orbit.ts';
 import { MAJOR_MOON_RADIUS } from './constants.ts';
 import { float32Array, plainAttribute } from './geometry.ts';
 
+/** One drawn orbit, and the point its vertices are stored about. */
+interface OrbitLine {
+  line: Line;
+  material: ShaderMaterial;
+  /**
+   * Where the vertices are measured from, relative to the parent: the render
+   * origin as it stood at the last resample. See `orbitPolyline` for why.
+   */
+  anchor: Vector3;
+}
+
+// Scratch: committed to a line only once its resample has succeeded.
+const nextAnchor = new Vector3();
+
 export class OrbitLayer {
   private orbitGroup = new Group();
-  private orbitLines = new Map<string, { line: Line; material: ShaderMaterial }>();
+  private orbitLines = new Map<string, OrbitLine>();
   private orbitRebuildTimer = 0;
 
   constructor(
@@ -34,7 +48,7 @@ export class OrbitLayer {
     for (const [key, entry] of this.orbitLines) {
       const parent = system.byKey.get(key)?.parent;
       if (parent) {
-        entry.line.position.set(parent.scene.x, parent.scene.y, parent.scene.z);
+        this.seat(entry, parent);
       }
     }
 
@@ -111,46 +125,79 @@ export class OrbitLayer {
     scale: ScaleModel,
     opacity: number,
   ): void {
+    const parent = body.parent;
+    if (!parent) {
+      return;
+    }
     const segments = body.type === 'asteroid' ? 192 : 512;
     let entry = this.orbitLines.get(body.key);
     // An existing line is resampled straight into its own vertex buffer.
     const attr = entry ? plainAttribute(entry.line.geometry, 'position') : null;
     const current = attr ? float32Array(attr) : undefined;
-    const points = system.orbitPolyline(body, scale, segments, current);
+    // Re-anchored on every resample, so the anchor never trails the camera by
+    // more than a quarter second of motion.
+    const anchor = nextAnchor.set(
+      this.state.origin.x - parent.scene.x,
+      this.state.origin.y - parent.scene.y,
+      this.state.origin.z - parent.scene.z,
+    );
+    const points = system.orbitPolyline(body, scale, segments, current, anchor);
     if (!points) {
       return;
     }
 
     if (entry && attr) {
+      entry.anchor.copy(anchor);
       if (points === current) {
         attr.needsUpdate = true;
       } else {
         entry.line.geometry.setAttribute('position', new BufferAttribute(points, 3));
       }
     } else {
-      const geo = new BufferGeometry();
-      geo.setAttribute('position', new BufferAttribute(points, 3));
-      const indices = new Float32Array(segments + 1);
-      for (let i = 0; i <= segments; i++) {
-        indices[i] = i;
-      }
-      geo.setAttribute('aIndex', new BufferAttribute(indices, 1));
-      const material = createOrbitMaterial(body.color, opacity);
-      material.uniforms.uCount.value = segments;
-      const line = new Line(geo, material);
-      line.frustumCulled = false;
-      line.renderOrder = 1;
-      this.orbitGroup.add(line);
-      entry = { line, material };
-      this.orbitLines.set(body.key, entry);
-      // Seat it on the parent immediately; the per-frame loop above keeps it
-      // there. Three composes this translation on the CPU in float64, so the
-      // large offset never touches the float32 vertex buffer.
-      const parent = body.parent;
-      if (parent) {
-        line.position.set(parent.scene.x, parent.scene.y, parent.scene.z);
-      }
+      entry = this.createLine(body, points, segments, opacity, anchor);
     }
+    // Seated now as well as every frame: the vertices were just rewritten
+    // about the new anchor.
+    this.seat(entry, parent);
     entry.material.uniforms.uOpacity.value = body === this.state.selected ? 0.7 : opacity;
+  }
+
+  /** A new line for a body, added to the layer. */
+  private createLine(
+    body: SimBody,
+    points: Float32Array,
+    segments: number,
+    opacity: number,
+    anchor: Vector3,
+  ): OrbitLine {
+    const geo = new BufferGeometry();
+    geo.setAttribute('position', new BufferAttribute(points, 3));
+    const indices = new Float32Array(segments + 1);
+    for (let i = 0; i <= segments; i++) {
+      indices[i] = i;
+    }
+    geo.setAttribute('aIndex', new BufferAttribute(indices, 1));
+    const material = createOrbitMaterial(body.color, opacity);
+    material.uniforms.uCount.value = segments;
+    const line = new Line(geo, material);
+    line.frustumCulled = false;
+    line.renderOrder = 1;
+    this.orbitGroup.add(line);
+    const entry = { line, material, anchor: anchor.clone() };
+    this.orbitLines.set(body.key, entry);
+    return entry;
+  }
+
+  /**
+   * Place a line at its parent plus its anchor. Three composes this with the
+   * floating origin on the CPU in float64, so what reaches the GPU is the
+   * small difference, never the large offsets themselves.
+   */
+  private seat(entry: OrbitLine, parent: SimBody): void {
+    entry.line.position.set(
+      parent.scene.x + entry.anchor.x,
+      parent.scene.y + entry.anchor.y,
+      parent.scene.z + entry.anchor.z,
+    );
   }
 }

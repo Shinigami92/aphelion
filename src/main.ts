@@ -19,7 +19,7 @@ import type { KeyboardDeps } from './app/keyboard.ts';
 import type { SimBody } from './core/system.ts';
 import { startBoot } from './app/boot.ts';
 import { CameraRange } from './app/camera-range.ts';
-import { nearestSurfaceDistance } from './app/clearance.ts';
+import { measureClearance } from './app/clearance.ts';
 import { need } from './app/dom.ts';
 import { FrameGovernor } from './app/governor.ts';
 import { installKeyboard } from './app/keyboard.ts';
@@ -267,7 +267,7 @@ function frame(now: number): void {
   scale.update(step);
   system.update(time.jdTT, scale);
   xr.update(step);
-  camera.setNearestSurface(nearestSurfaceDistance(camera, system, focused()));
+  measureClearance(camera, system, focused(), scale);
   camera.update(step);
 
   // Read the focus once per frame: the camera owns it, and the renderer, the

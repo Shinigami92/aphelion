@@ -1,7 +1,47 @@
-/** How close the camera is to the nearest surface. */
+/** How close the camera is to the nearest surface, and how far the system reaches. */
 
 import type { CameraController } from '../controls/camera.ts';
+import type { ScaleModel } from '../core/scale.ts';
 import type { SimBody, SolarSystem } from '../core/system.ts';
+
+/** Farthest aphelion of anything orbiting the Sun, km. Fixed per catalogue. */
+const farthestAphelion = new WeakMap<SolarSystem, number>();
+
+function farthestAphelionKm(system: SolarSystem): number {
+  let km = farthestAphelion.get(system);
+  if (km === undefined) {
+    km = 0;
+    for (const body of system.sun.children) {
+      if (body.elements) {
+        km = Math.max(km, body.elements.a * (1 + body.elements.e));
+      }
+    }
+    farthestAphelion.set(system, km);
+  }
+  return km;
+}
+
+/**
+ * Distance from the camera to the far edge of everything the scene can draw,
+ * scene units: out to the Sun, then on to the farthest aphelion in the
+ * catalogue. The far plane has to clear this, or the outer orbits are clipped
+ * while the camera is close to a body — Eris's came apart into dashes from
+ * Charon, and the sednoids' a thousand AU out vanished from anywhere.
+ */
+export function sceneReach(
+  camera: CameraController,
+  system: SolarSystem,
+  focus: SimBody,
+  scale: ScaleModel,
+): number {
+  const camPos = camera.camera.position;
+  const toSun = Math.hypot(
+    system.sun.scene.x - focus.scene.x - camPos.x,
+    system.sun.scene.y - focus.scene.y - camPos.y,
+    system.sun.scene.z - focus.scene.z - camPos.z,
+  );
+  return toSun + scale.heliocentricDistance(farthestAphelionKm(system));
+}
 
 /**
  * Clearance from the camera to the nearest body's surface, in scene units.
@@ -40,4 +80,15 @@ export function nearestSurfaceDistance(
   // the controller needs to know that to let it fly back out rather than
   // damping it to a standstill.
   return nearest;
+}
+
+/** Hand the camera both distances its clip planes are chosen from. */
+export function measureClearance(
+  camera: CameraController,
+  system: SolarSystem,
+  focus: SimBody,
+  scale: ScaleModel,
+): void {
+  camera.setNearestSurface(nearestSurfaceDistance(camera, system, focus));
+  camera.setSceneReach(sceneReach(camera, system, focus, scale));
 }
