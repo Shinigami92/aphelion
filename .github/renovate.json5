@@ -14,13 +14,15 @@
   "lockFileMaintenance": {
     "enabled": true
   },
+  // No rule may lower minimumReleaseAge below pnpm's own 1-day cutoff: a PR
+  // for a fresher release fails `pnpm install` in CI with
+  // ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION.
   "packageRules": [
     // --- by dependency type ---
     {
       "groupName": "devDependencies",
       "matchDepTypes": ["devDependencies"],
-      "rangeStrategy": "bump",
-      "minimumReleaseAge": null
+      "rangeStrategy": "bump"
     },
     {
       "groupName": "dependencies",
@@ -41,13 +43,11 @@
     // --- oxc toolchain ---
     {
       "groupName": "oxlint",
-      "matchPackageNames": ["oxlint", "oxlint-tsgolint"],
-      "minimumReleaseAge": null
+      "matchPackageNames": ["oxlint", "oxlint-tsgolint"]
     },
     {
       "groupName": "oxfmt",
-      "matchPackageNames": ["oxfmt"],
-      "minimumReleaseAge": null
+      "matchPackageNames": ["oxfmt"]
     },
 
     // --- build & test toolchain ---
@@ -61,8 +61,7 @@
     },
     {
       "groupName": "vitest",
-      "matchPackageNames": ["vitest", "@vitest/**"],
-      "minimumReleaseAge": null
+      "matchPackageNames": ["vitest", "@vitest/**"]
     },
     {
       "groupName": "playwright",
