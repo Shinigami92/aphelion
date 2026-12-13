@@ -20,8 +20,6 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 export interface Collapsible {
   readonly collapsed: boolean;
   toggle(): void;
-  /** Re-measure while collapsed, after the header itself changes size. */
-  remeasure(): void;
 }
 
 function prefersReducedMotion(): boolean {
@@ -89,6 +87,17 @@ class CollapsiblePanel implements Collapsible {
     button.addEventListener('click', () => {
       this.toggle();
     });
+
+    // A collapsed panel is pinned to its header's height, and a header can
+    // change size on its own: the info panel's is the selected body's name and
+    // subtitle, so a selection whose subtitle wraps makes it taller (and the
+    // next one shorter again). The old manual re-measure had no callers, so a
+    // wrapped line was clipped.
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => {
+        this.remeasure();
+      }).observe(head);
+    }
   }
 
   get collapsed(): boolean {
@@ -99,8 +108,10 @@ class CollapsiblePanel implements Collapsible {
     this.apply(!this.isCollapsed, !prefersReducedMotion());
   }
 
-  remeasure(): void {
-    if (this.isCollapsed) {
+  private remeasure(): void {
+    // Mid-animation the height is the transition's to set; settle() leaves
+    // a collapsed panel at the measured height anyway.
+    if (this.isCollapsed && !this.panel.classList.contains('is-animating')) {
       this.panel.style.height = `${measureCollapsed(this.panel, this.body)}px`;
     }
   }

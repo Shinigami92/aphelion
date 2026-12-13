@@ -19,8 +19,17 @@ import {
   LAGRANGE_NOTES,
   MARKER_HILL_FRACTION,
   romanFor,
+  satelliteName,
 } from './catalogue.ts';
 import { elementsFromSatellite, elementsFromSmallBody, satelliteBasis } from './elements.ts';
+
+/** "Jupiter LXXII — moon", or "Jupiter — unnumbered moon" for a provisional one. */
+function satelliteSubtitle(planet: string, code: number): string {
+  const numeral = romanFor(code);
+  return numeral === null
+    ? `${capitalize(planet)} — unnumbered moon`
+    : `${capitalize(planet)} ${numeral} — moon`;
+}
 
 /**
  * The collections a solar system is built into. `SolarSystem` is one; the builders
@@ -75,9 +84,9 @@ export function addSatellites(reg: BodyRegistry): void {
     const basis = satelliteBasis(sat, parent.spec?.spin ?? null);
     const body = makeBody({
       key: `moon:${sat.name}`,
-      name: sat.name,
+      name: satelliteName(sat.name),
       type: 'moon',
-      subtitle: `${capitalize(sat.planet)} ${romanFor(sat.code)} — moon`,
+      subtitle: satelliteSubtitle(sat.planet, sat.code),
       parent,
       radiusKm: sat.radius,
       flattening: 0,

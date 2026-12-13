@@ -2,7 +2,15 @@
 
 import type { SimBody, SolarSystem } from '../../core/system.ts';
 import type { MoonSort } from './browser-order.ts';
-import { localDistance, moonCount, moonMeta, searchBodies, sortMoons } from './browser-order.ts';
+import {
+  familyKey,
+  localDistance,
+  moonCount,
+  moonMeta,
+  revealKey,
+  searchBodies,
+  sortMoons,
+} from './browser-order.ts';
 import { el } from './dom.ts';
 import { fmt, formatDistance } from './format.ts';
 
@@ -41,9 +49,12 @@ export class BodyTree {
     if (row) {
       row.classList.add('row--selected');
       row.scrollIntoView({ block: 'nearest' });
-    } else if (body.parent) {
-      // Reveal it by expanding its parent.
-      this.expanded.add(body.parent.key);
+    } else {
+      const reveal = revealKey(body);
+      if (reveal === null) {
+        return;
+      }
+      this.expanded.add(reveal);
       this.render();
       this.rows.get(body.key)?.classList.add('row--selected');
       this.rows.get(body.key)?.scrollIntoView({ block: 'nearest' });
@@ -165,7 +176,7 @@ export class BodyTree {
     const minorGroup = el('div', 'group');
     minorGroup.append(el('div', 'group__head', `Minor planets (${minor.length})`));
     for (const [family, bodies] of families) {
-      const key = `family:${family}`;
+      const key = familyKey(family);
       const header = el('div', 'row');
       header.append(el('span', 'row__toggle', this.expanded.has(key) ? '▾' : '▸'));
       const name = el('span', 'row__name', family);
