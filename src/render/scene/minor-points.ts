@@ -56,12 +56,17 @@ export class MinorPointsLayer {
       return;
     }
 
+    const origin = this.state.origin;
+    // Relative to the focus, then moved back by it: the world group subtracts
+    // the origin, and this cancels that. The buffer is float32, and absolute
+    // scene coordinates out at the belt kept only a few hundred km of
+    // precision, so the points beside the focus jittered as the origin moved.
+    points.position.copy(origin);
     for (let i = 0; i < this.minorBodies.length; i++) {
       const body = this.minorBodies[i];
-      // Absolute scene coordinates; the world group applies the origin shift.
-      this.minorPositions[i * 3] = body.scene.x;
-      this.minorPositions[i * 3 + 1] = body.scene.y;
-      this.minorPositions[i * 3 + 2] = body.scene.z;
+      this.minorPositions[i * 3] = body.scene.x - origin.x;
+      this.minorPositions[i * 3 + 1] = body.scene.y - origin.y;
+      this.minorPositions[i * 3 + 2] = body.scene.z - origin.z;
       // Hide the point when the body has been promoted to a real sphere.
       this.minorSizes[i] = promoted.has(body.key) ? 0 : 1;
     }

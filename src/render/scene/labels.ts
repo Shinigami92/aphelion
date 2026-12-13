@@ -38,6 +38,10 @@ export class LabelLayer {
     if (!host || !camera) {
       return;
     }
+    // The camera moved this frame, and its matrices are otherwise refreshed
+    // only when it renders, after this: labels projected with last frame's
+    // view trailed the bodies they name by a frame while the camera turned.
+    camera.updateMatrixWorld();
 
     if (this.state.toggles.labels === 'none') {
       this.candidateList = [];

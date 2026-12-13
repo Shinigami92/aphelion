@@ -7,6 +7,7 @@ import { applyBasis, spinBasis, tidallyLockedBasis } from '../../astro/frames.ts
 import { positionAtTime, velocityAtTime } from '../../astro/kepler.ts';
 import { moonGeocentric, moonGeocentricVelocity } from '../../astro/moon.ts';
 import { planetPosition } from '../../astro/planets.ts';
+import { DEG, OBLIQUITY_J2000 } from '../constants.ts';
 import { addTo, copy, isPlanetKey, length, zero } from './body.ts';
 
 const tmpA: Vec3 = { x: 0, y: 0, z: 0 };
@@ -179,9 +180,12 @@ export function solveOrientation(body: SimBody, days: number, centuries: number)
     return;
   }
   // Minor planets: no measured pole for most, so spin about the ecliptic pole
-  // at a plausible rate seeded by the body's own elements.
+  // at a plausible rate seeded by the body's own elements. The pole is given
+  // in ICRF terms, where the ecliptic's lies at RA 270° and 90° less the
+  // obliquity; Dec 90° would be Earth's celestial pole, 23° away from it.
   const rate = 40 + ((body.small?.h ?? 10) % 7) * 130;
-  body.orientation = spinBasis({ poleRa: 0, poleDec: 90, w0: 0, wDot: rate }, days, centuries);
+  const pole = { poleRa: 270, poleDec: 90 - OBLIQUITY_J2000 / DEG };
+  body.orientation = spinBasis({ ...pole, w0: 0, wDot: rate }, days, centuries);
 }
 
 export function applyScale(body: SimBody, sun: SimBody, scale: ScaleModel): void {

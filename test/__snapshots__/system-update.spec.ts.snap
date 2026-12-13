@@ -261,9 +261,9 @@ exports[`update > matches the golden snapshot in both scale modes 1`] = `
       -2569700000,
     ],
     "orientationZ": [
-      6.12323e-17,
-      0.397777,
-      0.917482,
+      -7.30704e-17,
+      -2.22045e-16,
+      1,
     ],
     "scene": [
       1044020,
@@ -531,9 +531,9 @@ exports[`update > matches the golden snapshot in both scale modes 1`] = `
       -2569700000,
     ],
     "orientationZ": [
-      6.12323e-17,
-      0.397777,
-      0.917482,
+      -7.30704e-17,
+      -2.22045e-16,
+      1,
     ],
     "scene": [
       6128430,

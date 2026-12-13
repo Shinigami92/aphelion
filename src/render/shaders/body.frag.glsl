@@ -81,21 +81,21 @@ void main() {
   float ringShadow = 1.0;
   if (uRingEnabled == 1) {
     float denom = dot(L, uRingNormal);
-    if (abs(denom) > 1e-6) {
-      float t = dot(uBodyCentre - vWorldPos, uRingNormal) / denom;
-      if (t > 0.0) {
-        vec3 hit = vWorldPos + L * t;
-        float km = ringUnitsToKm(length(hit - uBodyCentre));
-        if (km > uRingInnerKm && km < uRingOuterKm) {
-          float u = (km - uRingInnerKm) / (uRingOuterKm - uRingInnerKm);
-          // Scaled by the ring's own opacity: the texture alpha is a
-          // profile shape, not an absolute optical depth, so reading it
-          // raw made Jupiter's Halo (opacity 0.035) shadow the planet as
-          // hard as Saturn's B ring.
-          float opacity = texture2D(uRingTex, vec2(u, 0.5)).a * uRingOpacity;
-          ringShadow = 1.0 - clamp(opacity, 0.0, 1.0) * 0.85;
-        }
-      }
+    bool crossesPlane = abs(denom) > 1e-6;
+    float t = dot(uBodyCentre - vWorldPos, uRingNormal) / (crossesPlane ? denom : 1.0);
+    vec3 hit = vWorldPos + L * t;
+    float km = ringUnitsToKm(length(hit - uBodyCentre));
+    float u = (km - uRingInnerKm) / (uRingOuterKm - uRingInnerKm);
+    // Sampled on every pixel and only then masked. The profile is mipmapped,
+    // and the mip level comes from how u changes between neighbouring
+    // pixels, which is undefined where some of them skip the lookup: the
+    // shadow's edges picked up stray texels.
+    // Scaled by the ring's own opacity: the texture alpha is a profile
+    // shape, not an absolute optical depth, so reading it raw made Jupiter's
+    // Halo (opacity 0.035) shadow the planet as hard as Saturn's B ring.
+    float opacity = texture2D(uRingTex, vec2(u, 0.5)).a * uRingOpacity;
+    if (crossesPlane && t > 0.0 && u > 0.0 && u < 1.0) {
+      ringShadow = 1.0 - clamp(opacity, 0.0, 1.0) * 0.85;
     }
   }
 
