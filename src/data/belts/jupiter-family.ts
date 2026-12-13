@@ -4,8 +4,8 @@
  */
 
 import type { PopulationSpec, Writer } from './sampling.ts';
-import { DEG } from '../../core/constants.ts';
-import { gaussian, jitterColor, rayleigh, TWO_PI } from './sampling.ts';
+import { DEG, TWO_PI } from '../../core/constants.ts';
+import { gaussian, jitterColor, rayleigh } from './sampling.ts';
 
 // Jupiter's mean longitude and mean motion at J2000, needed to anchor the
 // Trojan camps and the resonant families to the planet that shepherds them.
@@ -96,8 +96,8 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 42_000,
     color: [0.62, 0.56, 0.47],
     sizeScale: 1,
-    generate: (rng, w, color): void => {
-      for (let k = 0; k < 42_000; k++) {
+    generate: (rng, w, color, count): void => {
+      for (let k = 0; k < count; k++) {
         const a = sampleMainBeltAxis(rng);
         const e = Math.min(0.35, rayleigh(rng, 0.1));
         const inc = Math.min(35 * DEG, rayleigh(rng, 8.2 * DEG));
@@ -122,10 +122,10 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 1_600,
     color: [0.68, 0.5, 0.38],
     sizeScale: 1.1,
-    generate: (rng, w, color): void => {
+    generate: (rng, w, color, count): void => {
       // 3:2 resonance with Jupiter.
       const aRes = JUPITER_A * Math.pow(2 / 3, 2 / 3);
-      for (let k = 0; k < 1_600; k++) {
+      for (let k = 0; k < count; k++) {
         const a = gaussian(rng, aRes, 0.045);
         const e = Math.min(0.34, Math.abs(gaussian(rng, 0.16, 0.06)));
         const inc = Math.min(20 * DEG, rayleigh(rng, 5 * DEG));
@@ -150,8 +150,8 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 4_200,
     color: [0.55, 0.44, 0.36],
     sizeScale: 1.15,
-    generate: (rng, w, color): void => {
-      generateTrojans(rng, w, color, 4_200, 60);
+    generate: (rng, w, color, count): void => {
+      generateTrojans(rng, w, color, count, 60);
     },
   },
   {
@@ -159,8 +159,8 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 3_400,
     color: [0.55, 0.44, 0.36],
     sizeScale: 1.15,
-    generate: (rng, w, color): void => {
-      generateTrojans(rng, w, color, 3_400, -60);
+    generate: (rng, w, color, count): void => {
+      generateTrojans(rng, w, color, count, -60);
     },
   },
 ];

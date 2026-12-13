@@ -4,12 +4,13 @@ import type { FrameState } from './state.ts';
 import type { BodyVisual, RingVisual } from './visual.ts';
 import type { Group, PerspectiveCamera, ShaderMaterial } from 'three';
 import { Matrix4, Mesh, Vector3 } from 'three';
-import { SCENE_UNIT_KM } from '../../core/constants.ts';
+import { SCENE_UNIT_KM, SEC_PER_DAY } from '../../core/constants.ts';
 import { createRingParticleMaterial } from '../materials/ring-particle.ts';
 import { textureUniform, vec3Uniform } from '../materials/uniforms.ts';
 import { solidTexture } from '../procedural/sprites.ts';
 import { createRingParticleGeometry, poleMatrix } from './geometry.ts';
 import { gravitationalParameter, ringKmPerUnit, ringParticleSizeKm } from './ring-math.ts';
+import { limitStep, SimClockFollower } from './sim-step.ts';
 
 /** Instanced rocks in the camera-local ring patch. */
 const RING_PARTICLE_COUNT = 80000;
@@ -54,6 +55,7 @@ const tmpMatrix = new Matrix4();
 const tmpVec = new Vector3();
 const tmpVec2 = new Vector3();
 const tmpVec3 = new Vector3();
+const tmpCentre = new Vector3();
 
 export class RingParticleLayer {
   private ringParticles: Mesh | null = null;
@@ -71,7 +73,7 @@ export class RingParticleLayer {
   private ringOrbitClock = 0;
   private ringSpinClock = 0;
   /** Previous TT Julian Date, for measuring how much simulated time passed. */
-  private lastRingJdTT: number | null = null;
+  private readonly clock = new SimClockFollower();
 
   constructor(private readonly state: FrameState) {}
 
@@ -95,17 +97,9 @@ export class RingParticleLayer {
    * either. A paused clock advances nothing, which is what stops the rocks.
    */
   advanceClocks(jdTT: number, dt: number): void {
-    const previous = this.lastRingJdTT;
-    this.lastRingJdTT = jdTT;
-    if (previous === null) {
-      return;
-    }
-    const seconds = (jdTT - previous) * 86400;
-    const step = Math.max(dt, 1e-4);
-    const clamp = (v: number, rate: number): number =>
-      Math.max(-rate * step, Math.min(rate * step, v));
-    this.ringOrbitClock += clamp(seconds, RING_ORBIT_MAX_RATE);
-    this.ringSpinClock += clamp(seconds * RING_SPIN_TIME_SCALE, RING_SPIN_MAX_RATE);
+    const seconds = this.clock.advance(jdTT) * SEC_PER_DAY;
+    this.ringOrbitClock += limitStep(seconds, RING_ORBIT_MAX_RATE, dt);
+    this.ringSpinClock += limitStep(seconds * RING_SPIN_TIME_SCALE, RING_SPIN_MAX_RATE, dt);
   }
 
   /**
@@ -177,8 +171,10 @@ export class RingParticleLayer {
     const { visual, ring } = best;
     const body = visual.body;
     mesh.visible = true;
-    this.seatPatch(mesh, material, body, ring, scale, camera);
-    this.shadePatch(material, body, ring, scale);
+    // The planet's centre in render space, which both halves need.
+    const centre = tmpCentre.set(body.scene.x, body.scene.y, body.scene.z).sub(this.state.origin);
+    this.seatPatch(mesh, material, body, centre, ring, scale, camera);
+    this.shadePatch(material, body, centre, ring, scale);
   }
 
   /** The textured ring closest to the camera, and how far away it is in scene units. */
@@ -224,6 +220,7 @@ export class RingParticleLayer {
     mesh: Mesh,
     material: ShaderMaterial,
     body: SimBody,
+    centre: Vector3,
     ring: RingVisual,
     scale: ScaleModel,
     camera: PerspectiveCamera,
@@ -236,11 +233,10 @@ export class RingParticleLayer {
     // by the offset twice, which is invisible whenever the Sun is focused and
     // wrong everywhere else.
     mesh.position.set(body.scene.x, body.scene.y, body.scene.z);
-    tmpVec.set(body.scene.x, body.scene.y, body.scene.z).sub(this.state.origin);
     poleMatrix(body.orientation.z, tmpMatrix);
     mesh.quaternion.setFromRotationMatrix(tmpMatrix);
 
-    tmpVec2.copy(camera.position).sub(tmpVec).applyQuaternion(mesh.quaternion.clone().invert());
+    tmpVec2.copy(camera.position).sub(centre).applyQuaternion(mesh.quaternion.clone().invert());
     const radiusUnits = Math.hypot(tmpVec2.x, tmpVec2.y);
     const kmPerUnit = ringKmPerUnit(radiusUnits, body.radiusKm, scale);
     const camRadiusKm = Math.min(
@@ -259,6 +255,7 @@ export class RingParticleLayer {
   private shadePatch(
     material: ShaderMaterial,
     body: SimBody,
+    centre: Vector3,
     ring: RingVisual,
     scale: ScaleModel,
   ): void {
@@ -281,7 +278,7 @@ export class RingParticleLayer {
     // Both in render space: the shader shades against vWorldPos, which the
     // model matrix has already carried out of the ring's local frame.
     vec3Uniform(u, 'uSunPos').copy(this.state.sunRender);
-    vec3Uniform(u, 'uPlanetCentre').copy(tmpVec);
+    vec3Uniform(u, 'uPlanetCentre').copy(centre);
     u.uPlanetRadius.value = body.sceneRadius;
     u.uParentRadiusKm.value = body.radiusKm;
     u.uBodyScale.value = scale.params.bodyScale;

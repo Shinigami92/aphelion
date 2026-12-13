@@ -1,3 +1,11 @@
+// The eclipse inputs every eclipse-aware material shares, set by
+// applyEclipse(): the Sun in kilometres relative to the body, the scale that
+// converts the fragment into the same frame, and the occluders.
+uniform float uKmPerUnit;
+uniform vec3 uSunPosKm;
+uniform float uSunRadiusKm;
+uniform vec4 uOccluders[MAX_OCCLUDERS];
+
 /**
  * Fraction of a disc of angular radius `rSun` hidden behind a disc of angular
  * radius `rOcc` whose centre is `sep` radians away. Exact circle-circle lens

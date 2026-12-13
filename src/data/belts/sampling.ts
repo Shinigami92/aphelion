@@ -48,10 +48,9 @@ export interface PopulationSpec {
   count: number;
   color: [number, number, number];
   sizeScale: number;
-  generate: (rng: () => number, w: Writer, color: [number, number, number]) => void;
+  /** Write exactly `count` particles, the spec's own. */
+  generate: (rng: () => number, w: Writer, color: [number, number, number], count: number) => void;
 }
-
-export const TWO_PI = Math.PI * 2;
 
 /** Slight per-particle colour jitter so the swarm never looks like flat paint. */
 export function jitterColor(

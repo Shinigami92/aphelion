@@ -1,6 +1,7 @@
 /** Cloud decks that move: the zonal wind split and the clock that shears them. */
 
 import { ZONAL_SAMPLES } from '../materials/cloud.ts';
+import { limitStep, SimClockFollower } from './sim-step.ts';
 
 /**
  * Sim days over which a sheared cloud deck cycles back to unsheared.
@@ -76,7 +77,7 @@ export class CloudClock {
    * but cannot be dragged forward faster than `CLOUD_FLOW_MAX_RATE`.
    */
   private cloudFlowDays = 0;
-  private lastCloudJdTT: number | null = null;
+  private readonly clock = new SimClockFollower();
   /** The two copies' ages in days, and the second's weight. Set once a frame. */
   cloudPhaseA = 0;
   cloudPhaseB = 0;
@@ -91,12 +92,7 @@ export class CloudClock {
    * thousandth, so the deck would advance in visible jerks instead of flowing.
    */
   advance(jdTT: number, dt: number): void {
-    const previous = this.lastCloudJdTT;
-    this.lastCloudJdTT = jdTT;
-    if (previous !== null) {
-      const limit = CLOUD_FLOW_MAX_RATE * Math.max(dt, 1e-4);
-      this.cloudFlowDays += Math.max(-limit, Math.min(limit, jdTT - previous));
-    }
+    this.cloudFlowDays += limitStep(this.clock.advance(jdTT), CLOUD_FLOW_MAX_RATE, dt);
 
     const T = CLOUD_SHEAR_PERIOD_DAYS;
     // Position within the cycle, always in [0, 1) however far back the clock is.

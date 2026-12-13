@@ -8,8 +8,6 @@ import type { BodyVisual } from './visual.ts';
 import type { BufferGeometry, ShaderMaterial, Texture } from 'three';
 import { Group, Mesh } from 'three';
 import { MOON_ATMOSPHERES } from '../../data/bodies/moons.ts';
-import { RELIEF_EXAGGERATION } from '../../data/bodies/relief.ts';
-import { reliefFor } from '../../data/generated/relief.ts';
 import { createAtmosphereMaterial } from '../materials/atmosphere.ts';
 import { createBodyMaterial } from '../materials/body.ts';
 import { createCloudMaterial } from '../materials/cloud.ts';
@@ -21,6 +19,8 @@ import { whenLoaded } from '../textures.ts';
 import { zonalFlow } from './clouds.ts';
 import { QUALITY } from './constants.ts';
 import { createAnnulus } from './geometry.ts';
+import { attachRelief, attachSurfaceMap } from './surface-maps.ts';
+import { visualDefaults } from './visual.ts';
 
 /**
  * Radial subdivisions per ring. Enough that the power-law remap reads as a
@@ -36,28 +36,6 @@ export interface VisualDeps {
   readonly lodGeometries: ReadonlyArray<BufferGeometry>;
   /** The floating-origin group every body hangs off. */
   readonly world: Group;
-}
-
-/**
- * Published topography, if this body has any. The uniforms stay off until
- * the map is decoded, so the body is a correct ellipsoid in the meantime
- * rather than a briefly deformed one.
- */
-function attachRelief(visual: BodyVisual, library: TextureLibrary): void {
-  const material = visual.material;
-  const relief = reliefFor(visual.body.key);
-  if (!relief) {
-    return;
-  }
-  void whenLoaded(library.loadRelief(relief.file), (tex) => {
-    const u = material.uniforms;
-    u.uRelief.value = tex;
-    u.uReliefMinKm.value = relief.minKm;
-    u.uReliefSpanKm.value = relief.maxKm - relief.minKm;
-    // uReliefStep follows the drawn LOD and is set per frame in updateVisual.
-    u.uHasRelief.value = 1;
-    visual.relief = relief;
-  });
 }
 
 function attachOptionalMap(
@@ -102,8 +80,7 @@ function attachClouds(visual: BodyVisual, spec: BodySpec, deps: VisualDeps): voi
   clouds.scale.setScalar(1.004);
   clouds.renderOrder = 2;
   visual.group.add(clouds);
-  visual.clouds = clouds;
-  visual.cloudMaterial = cloudMaterial;
+  visual.clouds = { mesh: clouds, material: cloudMaterial };
   void whenLoaded(library.load(spec.textures.clouds), (tex) => {
     cloudMaterial.uniforms.uMap.value = tex;
   });
@@ -115,14 +92,7 @@ function attachImagery(visual: BodyVisual, deps: VisualDeps): void {
   const body = visual.body;
   const material = visual.material;
   const spec = body.spec;
-  const mapFile = body.textureFile;
-  if (library.available(mapFile)) {
-    void whenLoaded(library.load(mapFile), (tex) => {
-      material.uniforms.uMap.value = tex;
-    });
-  } else {
-    visual.pendingProcedural = true;
-  }
+  attachSurfaceMap(visual, library);
   if (spec?.textures) {
     attachOptionalMap(library, material, spec.textures.night, 'uNightMap', 'uHasNight');
     attachOptionalMap(library, material, spec.textures.normal, 'uNormalMap', 'uHasNormal');
@@ -145,15 +115,9 @@ function attachAtmosphere(visual: BodyVisual, atmo: AtmosphereSpec, deps: Visual
     steps: QUALITY[deps.state.quality].atmoSteps,
   });
   const shell = new Mesh(deps.lodGeometries[1], atmoMaterial);
-  // The ratio is the only part of the shell that is constant. Its scene
-  // radius has to be recomputed every frame, because the body's rendered
-  // radius moves with the explore/true blend — so it is stashed here and
-  // applied in updateVisual rather than baked into the scale now.
-  shell.userData.shellRatio = shellRatio;
   shell.renderOrder = 3;
   visual.group.add(shell);
-  visual.atmosphere = shell;
-  visual.atmosphereMaterial = atmoMaterial;
+  visual.atmosphere = { mesh: shell, material: atmoMaterial, shellRatio };
 }
 
 function attachRing(visual: BodyVisual, ring: RingSpec, library: TextureLibrary): void {
@@ -225,20 +189,12 @@ export function createBodyVisual(body: SimBody, deps: VisualDeps): BodyVisual {
   group.add(mesh);
 
   const visual: BodyVisual = {
+    ...visualDefaults(),
     body,
     group,
     mesh,
     material,
-    clouds: null,
-    cloudMaterial: null,
     cloudDrift: spec?.cloudDriftDegPerDay ?? 0,
-    atmosphere: null,
-    atmosphereMaterial: null,
-    rings: [],
-    lod: 1,
-    pendingProcedural: false,
-    relief: null,
-    reliefExaggeration: RELIEF_EXAGGERATION[body.key] ?? 1,
   };
 
   attachRelief(visual, deps.library);

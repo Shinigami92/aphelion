@@ -1,6 +1,6 @@
 /** Number formatting shared by the panels and the page title. */
 
-import { AU_KM } from '../../core/constants.ts';
+import { AU_KM, DAYS_PER_YEAR } from '../../core/constants.ts';
 
 /**
  * One formatter per digit count, built on first use. `toLocaleString` builds
@@ -93,7 +93,7 @@ export function formatDuration(days: number): string {
   if (abs < 800) {
     return `${sign}${fmt(abs, abs < 30 ? 3 : 2)} days`;
   }
-  return `${sign}${fmt(abs / 365.25, 2)} years`;
+  return `${sign}${fmt(abs / DAYS_PER_YEAR, 2)} years`;
 }
 
 export function formatHours(hours: number): string {

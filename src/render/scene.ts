@@ -144,7 +144,7 @@ export class SceneView {
     // across a quality change.
     const steps = QUALITY[quality].atmoSteps;
     for (const visual of this.visuals.values()) {
-      const material = visual.atmosphereMaterial;
+      const material = visual.atmosphere?.material;
       if (material && material.defines.STEPS !== steps) {
         material.defines.STEPS = steps;
         material.needsUpdate = true;

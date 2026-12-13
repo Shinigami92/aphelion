@@ -1,8 +1,8 @@
 /** Camera constants and the pure maths behind orbiting and flying. */
 
 import { Vector3 } from 'three';
+import { DEG } from '../../core/constants.ts';
 
-export const DEG = Math.PI / 180;
 export const MAX_ELEVATION = 89.5 * DEG;
 
 /**

@@ -5,7 +5,7 @@ import type { Elements } from '../../astro/kepler.ts';
 import type { SatelliteData } from '../../data/generated/satellites.ts';
 import type { SmallBodyData } from '../../data/generated/smallbodies.ts';
 import { basisForFrame, basisForPlanetEquator } from '../../astro/frames.ts';
-import { AU_KM, DEG, TWO_PI } from '../constants.ts';
+import { AU_KM, DAYS_PER_YEAR, DEG, TWO_PI } from '../constants.ts';
 
 /**
  * The plane a satellite's elements are referred to, in ecliptic J2000.
@@ -39,9 +39,11 @@ export function elementsFromSatellite(sat: SatelliteData): Elements {
   // way round the moon goes. Precessing retrograde apsides backwards put the
   // irregular moons' apse lines 76–141° off Horizons within a decade.
   const apsisRate =
-    sat.apsisPeriod !== null && sat.apsisPeriod !== 0 ? TWO_PI / (sat.apsisPeriod * 365.25) : 0;
+    sat.apsisPeriod !== null && sat.apsisPeriod !== 0
+      ? TWO_PI / (sat.apsisPeriod * DAYS_PER_YEAR)
+      : 0;
   const nodeRate =
-    sat.nodePeriod !== null && sat.nodePeriod !== 0 ? TWO_PI / (sat.nodePeriod * 365.25) : 0;
+    sat.nodePeriod !== null && sat.nodePeriod !== 0 ? TWO_PI / (sat.nodePeriod * DAYS_PER_YEAR) : 0;
 
   return {
     a: sat.a,
