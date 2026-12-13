@@ -15,7 +15,7 @@ function flag(
   return {
     label,
     get: () => scene.toggles[key],
-    set: (v) => {
+    set: (v): void => {
       scene.toggles[key] = v;
     },
   };
@@ -27,7 +27,7 @@ export function layerToggles(scene: SceneView, setLagrange: (on: boolean) => voi
     {
       label: 'labels',
       get: () => scene.toggles.labels !== 'none',
-      set: (v) => {
+      set: (v): void => {
         scene.toggles.labels = v ? 'major' : 'none';
       },
     },
@@ -42,7 +42,7 @@ export function layerToggles(scene: SceneView, setLagrange: (on: boolean) => voi
     {
       label: 'Lagrange points',
       get: () => scene.toggles.lagrange,
-      set: (v) => {
+      set: (v): void => {
         setLagrange(v);
       },
     },

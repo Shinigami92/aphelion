@@ -115,6 +115,9 @@ export function sharedViewReader(deps: {
 }): () => SharedView {
   const { time, scale, camera, scene } = deps;
   return (): SharedView => {
+    // Read once rather than twice below; null in orbit mode, where
+    // azimuth/elevation/distance already say everything.
+    const free = camera.freeView();
     return {
       jdUtc: time.jdUtc,
       focusKey: deps.focused().key,
@@ -128,12 +131,8 @@ export function sharedViewReader(deps: {
       elevation: camera.orbitElevation,
       distanceRadii: deps.cameraRadii(),
       cameraMode: camera.mode,
-      // Evaluated once here rather than twice below; null in orbit mode, where
-      // azimuth/elevation/distance already say everything.
-      ...(() => {
-        const free = camera.freeView();
-        return { freePosition: free?.position ?? null, freeOrientation: free?.orientation ?? null };
-      })(),
+      freePosition: free?.position ?? null,
+      freeOrientation: free?.orientation ?? null,
       orbits: scene.toggles.orbits,
       labels: scene.toggles.labels,
       toggles: {

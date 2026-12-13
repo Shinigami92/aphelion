@@ -92,7 +92,7 @@ export function createTimeTab(time: TimeController): Tab {
   return {
     name: 'Time',
     node,
-    refresh: () => {
+    refresh: (): void => {
       date.set(formatUtcDate(time.jdUtc));
       clock.set(formatUtcTime(time.jdUtc));
       rate.set(time.rateLabel);

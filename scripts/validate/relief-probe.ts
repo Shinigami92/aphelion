@@ -52,7 +52,7 @@ export function probeRelief(key: string): ReliefProbe | null {
   return {
     width: img.width,
     height: img.height,
-    at(latDeg, lonEast) {
+    at(latDeg, lonEast): number {
       const u = ((((lonEast - 180) / 360) % 1) + 1) % 1;
       const x = Math.min(img.width - 1, Math.round(u * img.width));
       const y = Math.min(
@@ -61,7 +61,7 @@ export function probeRelief(key: string): ReliefProbe | null {
       );
       return kmAt(x, y);
     },
-    mean(accept) {
+    mean(accept): number {
       let sum = 0;
       let weight = 0;
       for (let y = 0; y < img.height; y++) {
@@ -77,7 +77,7 @@ export function probeRelief(key: string): ReliefProbe | null {
       }
       return weight > 0 ? sum / weight : NaN;
     },
-    extremes() {
+    extremes(): ReturnType<ReliefProbe['extremes']> {
       let hi = -Infinity;
       let lo = Infinity;
       let hiAt: [number, number] = [0, 0];

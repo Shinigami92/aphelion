@@ -2,7 +2,6 @@
 
 import type { LagrangeId, RotatingPoint } from '../../astro/lagrange.ts';
 import type { BodySpec } from '../../data/body-spec.ts';
-import type { SmallBodyData } from '../../data/generated/smallbodies.ts';
 import type { SimBody } from '../system.ts';
 import { hillFraction, isCollinear, LAGRANGE_IDS, lagrangeGeometry } from '../../astro/lagrange.ts';
 import { DWARF_PLANETS } from '../../data/bodies/dwarf-planets.ts';
@@ -97,11 +96,7 @@ export function addSatellites(reg: BodyRegistry): void {
   }
 }
 
-export function addMinorPlanets(
-  reg: BodyRegistry,
-  sun: SimBody,
-  smallByName: Map<string, SmallBodyData>,
-): void {
+export function addMinorPlanets(reg: BodyRegistry, sun: SimBody): void {
   const dwarfNames = new Set(DWARF_PLANETS.map((d) => d.name));
   for (const sb of SMALL_BODIES) {
     // Dwarf planets already exist as fully specified bodies.
@@ -112,7 +107,6 @@ export function addMinorPlanets(
     if (reg.byKey.has(`moon:${sb.name}`)) {
       continue;
     }
-    void smallByName;
 
     const albedo = GROUP_ALBEDO[sb.group] ?? 0.1;
     const measured = SMALL_BODY_RADII[sb.name];

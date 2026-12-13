@@ -89,10 +89,10 @@ function allocateSwarms(total: number): SwarmData {
 function swarmWriter(data: SwarmData): Writer & { readonly written: number } {
   let i = 0;
   return {
-    get written() {
+    get written(): number {
       return i;
     },
-    push: (a, e, inc, node, argPeri, m0, size, r, g, b) => {
+    push: (a, e, inc, node, argPeri, m0, size, r, g, b): void => {
       if (i >= data.total) {
         return;
       }
