@@ -68,6 +68,8 @@ export class RenderPipeline {
 
   private composer: EffectComposer | null = null;
   private renderPass: RenderPass | null = null;
+  /** Null until the first frame starts the warm-up; true once it is over. */
+  private warm: boolean | null = null;
 
   constructor(
     canvas: HTMLCanvasElement,
@@ -144,12 +146,47 @@ export class RenderPipeline {
   }
 
   render(camera: PerspectiveCamera): void {
+    if (this.warm !== true) {
+      this.warmUp(camera);
+      return;
+    }
     this.state.overlayOnPage = this.xr.presenting && this.xr.mirrorOverlay;
     if (this.xr.presenting) {
       this.renderHeadset(camera);
     } else {
       this.draw(camera);
     }
+  }
+
+  /**
+   * Compile every material in the scene before the first frame is drawn.
+   *
+   * Drawing compiles a material's shaders on first use, and the renderer then
+   * waits for the driver: at boot that was nineteen programs and three-quarters
+   * of a second of frozen page, behind the veil but holding up everything else
+   * on the main thread. `compileAsync` hands them all to the driver at once and
+   * polls until they are linked, so the page keeps running meanwhile. Hidden
+   * objects are compiled too, so arriving at Saturn later does not stall either.
+   *
+   * The composer's target is bound while it compiles because a shader's variant
+   * depends on where it draws: on the canvas it would bake in the tone mapping
+   * that the chain applies at the end, and never match the program used.
+   */
+  private warmUp(camera: PerspectiveCamera): void {
+    if (this.warm !== null) {
+      return;
+    }
+    this.warm = false;
+    this.renderer.setRenderTarget(this.composer?.readBuffer ?? null);
+    const compiled = this.renderer.compileAsync(this.scene, camera);
+    this.renderer.setRenderTarget(null);
+    // Never let a driver that is slow to report keep the scene undrawn.
+    const timeout = new Promise<void>((resolve) => {
+      setTimeout(resolve, 3000);
+    });
+    void Promise.race([compiled, timeout]).finally(() => {
+      this.warm = true;
+    });
   }
 
   /** Draw the scene onto the canvas through the composer, as `camera` sees it. */
