@@ -5,8 +5,22 @@ import { formatUtcDate, formatUtcTime } from '../../astro/calendar.ts';
 import { RATE_PRESETS } from '../../core/time.ts';
 import { el } from './dom.ts';
 
+/** Spoken name, tooltip and shortcut of a transport button. */
+function nameButton(btn: HTMLButtonElement, name: string, key: string): void {
+  btn.type = 'button';
+  btn.title = `${name} (${key})`;
+  btn.setAttribute('aria-label', name);
+  btn.setAttribute('aria-keyshortcuts', key === ',' ? 'Comma' : key === '.' ? 'Period' : key);
+}
+
+/** The direction buttons light up while time runs their way. */
+function pressed(btn: HTMLElement, on: boolean): void {
+  btn.classList.toggle('btn--active', on);
+  btn.setAttribute('aria-pressed', String(on));
+}
+
 export class TimePanel {
-  private clock = el('div', 'clock');
+  private clock = el('button', 'clock');
   private dateSpan = el('span', 'clock__date');
   private timeSpan = el('span', 'clock__time');
   private input = el('input', 'clock-input');
@@ -74,6 +88,9 @@ export class TimePanel {
     this.clock.append(this.dateSpan, document.createTextNode('  '), this.timeSpan);
     const zone = el('span', 'clock__zone', 'UTC');
     this.clock.append(zone);
+    // A button, so the date can be typed without a mouse. Its name is the
+    // date and time it shows; the title says what pressing it does.
+    this.clock.type = 'button';
     this.clock.title = 'Click to type a date and time';
     this.clock.addEventListener('click', () => {
       this.beginEdit();
@@ -107,11 +124,14 @@ export class TimePanel {
   /** Step, direction, pause and now. */
   private buildTransport(): HTMLElement {
     const transport = el('div', 'transport');
-    this.stepBackBtn.title = 'Step back one rate unit (,)';
-    this.reverseBtn.title = 'Run time backwards (J)';
-    this.playBtn.title = 'Pause / resume (Space)';
-    this.forwardBtn.title = 'Run time forwards (L)';
-    this.stepFwdBtn.title = 'Step forward one rate unit (.)';
+    // The glyphs mean nothing read aloud ("black left-pointing triangle"), so
+    // each button carries a spoken name and its shortcut.
+    nameButton(this.stepBackBtn, 'Step back one rate unit', ',');
+    nameButton(this.reverseBtn, 'Run time backwards', 'J');
+    nameButton(this.playBtn, 'Pause', 'Space');
+    nameButton(this.forwardBtn, 'Run time forwards', 'L');
+    nameButton(this.stepFwdBtn, 'Step forward one rate unit', '.');
+    nameButton(this.nowBtn, 'Jump to the current moment', 'N');
 
     this.stepBackBtn.addEventListener('click', () => {
       this.time.stepOnePreset(-1);
@@ -141,7 +161,6 @@ export class TimePanel {
     const spacer = el('div');
     spacer.style.flex = '1';
     transport.append(spacer, this.nowBtn);
-    this.nowBtn.title = 'Jump to the current moment (N)';
     this.nowBtn.addEventListener('click', () => {
       this.time.setNow();
       this.time.resetRate();
@@ -223,9 +242,12 @@ export class TimePanel {
       this.rateLabel.className =
         this.time.direction < 0 ? 'rate__label rate__label--reverse' : 'rate__label';
       this.playBtn.textContent = this.time.paused ? '▶' : '❚❚';
+      nameButton(this.playBtn, this.time.paused ? 'Resume' : 'Pause', 'Space');
       this.playBtn.classList.toggle('btn--active', this.time.paused);
-      this.reverseBtn.classList.toggle('btn--active', this.time.direction < 0 && !this.time.paused);
-      this.forwardBtn.classList.toggle('btn--active', this.time.direction > 0 && !this.time.paused);
+      pressed(this.reverseBtn, this.time.direction < 0 && !this.time.paused);
+      pressed(this.forwardBtn, this.time.direction > 0 && !this.time.paused);
+      // The slider's value is a preset index; say the rate instead.
+      this.rateSlider.setAttribute('aria-valuetext', label);
       this.lastRate = label;
     }
     if (this.rateSlider.value !== String(this.time.rateIndex)) {

@@ -188,10 +188,15 @@ function creditsBlock(repoUrl: string | undefined): HTMLElement {
 
 export class HelpOverlay {
   constructor(
-    private host: HTMLElement,
+    private host: HTMLDialogElement,
     repoUrl?: string,
   ) {
     const panel = el('div', 'help__panel');
+    // Opening a modal dialog focuses its first focusable element, which here
+    // is the credits link at the very bottom, so the panel would open
+    // scrolled to its end. Focusing the panel itself starts at the top.
+    panel.tabIndex = -1;
+    panel.autofocus = true;
     panel.append(el('div', 'help__title', 'Aphelion'));
     panel.append(
       el(
@@ -226,19 +231,29 @@ export class HelpOverlay {
   }
 
   get visible(): boolean {
-    // `hidden` can also be 'until-found', which still hides the element.
-    return this.host.hidden === false;
+    return this.host.open;
   }
 
+  /**
+   * A modal dialog: the page behind it is inert, Tab stays inside it, and Esc
+   * closes it natively. The keyboard shortcuts still reach the window, so H
+   * and ? close it as well.
+   */
   show(): void {
-    this.host.hidden = false;
+    if (!this.host.open) {
+      this.host.showModal();
+    }
   }
 
   hide(): void {
-    this.host.hidden = true;
+    this.host.close();
   }
 
   toggle(): void {
-    this.host.hidden = this.host.hidden === false;
+    if (this.host.open) {
+      this.hide();
+    } else {
+      this.show();
+    }
   }
 }

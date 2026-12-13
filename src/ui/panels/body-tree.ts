@@ -2,6 +2,7 @@
 
 import type { SimBody, SolarSystem } from '../../core/system.ts';
 import type { MoonSort } from './browser-order.ts';
+import { markSelected, rowButton } from './body-row.ts';
 import {
   familyKey,
   localDistance,
@@ -42,12 +43,12 @@ export class BodyTree {
       return;
     }
     if (this.selectedKey !== null) {
-      this.rows.get(this.selectedKey)?.classList.remove('row--selected');
+      markSelected(this.rows.get(this.selectedKey), false);
     }
     this.selectedKey = body.key;
     const row = this.rows.get(body.key);
     if (row) {
-      row.classList.add('row--selected');
+      markSelected(row, true);
       row.scrollIntoView({ block: 'nearest' });
     } else {
       const reveal = revealKey(body);
@@ -56,7 +57,7 @@ export class BodyTree {
       }
       this.expanded.add(reveal);
       this.render();
-      this.rows.get(body.key)?.classList.add('row--selected');
+      markSelected(this.rows.get(body.key), true);
       this.rows.get(body.key)?.scrollIntoView({ block: 'nearest' });
     }
   }
@@ -103,7 +104,7 @@ export class BodyTree {
     this.list.append(this.minorGroup());
 
     if (this.selectedKey !== null) {
-      this.rows.get(this.selectedKey)?.classList.add('row--selected');
+      markSelected(this.rows.get(this.selectedKey), true);
     }
   }
 
@@ -178,18 +179,18 @@ export class BodyTree {
     for (const [family, bodies] of families) {
       const key = familyKey(family);
       const header = el('div', 'row');
-      header.append(el('span', 'row__toggle', this.expanded.has(key) ? '▾' : '▸'));
+      const open = this.expanded.has(key);
+      const glyph = el('span', 'row__toggle', open ? '▾' : '▸');
+      glyph.setAttribute('aria-hidden', 'true');
       const name = el('span', 'row__name', family);
       name.style.color = 'var(--text-dim)';
-      header.append(name, el('span', 'row__meta', String(bodies.length)));
+      const main = rowButton([glyph, name, el('span', 'row__meta', String(bodies.length))]);
+      main.setAttribute('aria-expanded', String(open));
+      header.append(main);
       header.addEventListener('click', () => {
-        if (this.expanded.has(key)) {
-          this.expanded.delete(key);
-        } else {
-          this.expanded.add(key);
-        }
-        this.render();
+        this.toggleExpanded(key, '.row__main');
       });
+      this.rows.set(key, header);
       minorGroup.append(header);
       if (this.expanded.has(key)) {
         for (const body of bodies.toSorted((a, b) => b.radiusKm - a.radiusKm)) {
@@ -198,6 +199,21 @@ export class BodyTree {
       }
     }
     return minorGroup;
+  }
+
+  /**
+   * Open or close one row's children. The list is rebuilt, which drops the
+   * focused element, so focus goes back to the same control in the new row:
+   * otherwise a keyboard user lands at the top of the page after every Enter.
+   */
+  private toggleExpanded(key: string, control: string): void {
+    if (this.expanded.has(key)) {
+      this.expanded.delete(key);
+    } else {
+      this.expanded.add(key);
+    }
+    this.render();
+    this.rows.get(key)?.querySelector<HTMLElement>(control)?.focus();
   }
 
   private sortedMoons(key: string): SimBody[] {
@@ -242,15 +258,14 @@ export class BodyTree {
     );
 
     if (this.expandable(body) && depth === 0) {
-      const toggle = el('span', 'row__toggle', this.expanded.has(body.key) ? '▾' : '▸');
+      const open = this.expanded.has(body.key);
+      const toggle = el('button', 'row__toggle', open ? '▾' : '▸');
+      toggle.type = 'button';
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', `What orbits ${body.name}`);
       toggle.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        if (this.expanded.has(body.key)) {
-          this.expanded.delete(body.key);
-        } else {
-          this.expanded.add(body.key);
-        }
-        this.render();
+        this.toggleExpanded(body.key, '.row__toggle');
       });
       row.append(toggle);
     } else if (depth === 0) {
@@ -258,12 +273,14 @@ export class BodyTree {
     }
 
     const swatch = el('span', 'row__swatch');
+    swatch.setAttribute('aria-hidden', 'true');
     swatch.style.background = `#${body.color.toString(16).padStart(6, '0')}`;
     swatch.style.color = `#${body.color.toString(16).padStart(6, '0')}`;
-    row.append(swatch, el('span', 'row__name', body.name));
+    const parts: HTMLElement[] = [swatch, el('span', 'row__name', body.name)];
     if (meta !== undefined && meta !== '') {
-      row.append(el('span', 'row__meta', meta));
+      parts.push(el('span', 'row__meta', meta));
     }
+    row.append(rowButton(parts));
 
     row.addEventListener('click', () => {
       this.onSelect(body);

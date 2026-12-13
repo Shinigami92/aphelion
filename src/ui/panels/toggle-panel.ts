@@ -26,6 +26,12 @@ function titleRow(repoUrl: string | undefined): HTMLElement {
   return title;
 }
 
+/** The highlighted option of a segmented row, announced as pressed. */
+function setActive(btn: HTMLElement, on: boolean): void {
+  btn.classList.toggle('btn--active', on);
+  btn.setAttribute('aria-pressed', String(on));
+}
+
 export class TogglePanel {
   private items: Array<{ config: ToggleConfig; node: HTMLElement }> = [];
   private orbitButtons: HTMLElement[] = [];
@@ -55,25 +61,32 @@ export class TogglePanel {
 
   refresh(): void {
     for (const { config, node } of this.items) {
-      node.classList.toggle('toggle--on', config.get());
+      const on = config.get();
+      node.classList.toggle('toggle--on', on);
+      node.setAttribute('aria-pressed', String(on));
     }
     const orbitMode = this.orbits.get();
     const modes = ['none', 'planets', 'all'];
     this.orbitButtons.forEach((btn, i) => {
-      btn.classList.toggle('btn--active', modes[i] === orbitMode);
+      setActive(btn, modes[i] === orbitMode);
     });
     const scaleMode = this.scale.get();
     const scaleModes = ['explore', 'true'];
     this.scaleButtons.forEach((btn, i) => {
-      btn.classList.toggle('btn--active', scaleModes[i] === scaleMode);
+      setActive(btn, scaleModes[i] === scaleMode);
     });
   }
 
   private buildGrid(toggles: ToggleConfig[]): HTMLElement {
     const grid = el('div', 'toggles__grid');
     for (const config of toggles) {
-      const node = el('div', 'toggle');
-      node.append(el('span', 'toggle__box'), el('span', undefined, config.label));
+      // A real button, so the layers can be reached with Tab and switched with
+      // Space or Enter. aria-pressed carries the state the tick shows.
+      const node = el('button', 'toggle');
+      node.type = 'button';
+      const box = el('span', 'toggle__box');
+      box.setAttribute('aria-hidden', 'true');
+      node.append(box, el('span', undefined, config.label));
       node.addEventListener('click', () => {
         config.set(!config.get());
         this.refresh();
@@ -88,6 +101,7 @@ export class TogglePanel {
     const orbitRow = el('div', 'segmented');
     for (const mode of ['none', 'planets', 'all'] as const) {
       const btn = el('button', 'btn', mode === 'none' ? 'no orbits' : mode);
+      btn.type = 'button';
       btn.addEventListener('click', () => {
         this.orbits.set(mode);
         this.refresh();
@@ -102,6 +116,7 @@ export class TogglePanel {
     const scaleRow = el('div', 'segmented');
     for (const mode of ['explore', 'true'] as const) {
       const btn = el('button', 'btn', mode === 'true' ? 'true scale' : 'explore scale');
+      btn.type = 'button';
       btn.title =
         mode === 'true' ? 'Everything 1:1 (T)' : 'Bodies enlarged, distances compressed (T)';
       btn.addEventListener('click', () => {

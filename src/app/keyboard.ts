@@ -35,6 +35,14 @@ export interface KeyboardDeps {
   focusSearch: () => void;
 }
 
+/**
+ * Whether the focused element got its focus from the keyboard. It has to be
+ * read when focus arrives: by the time a key goes down, the browser counts
+ * that key press as keyboard use and reports :focus-visible either way, so a
+ * toggle that had just been clicked would take Space from the clock.
+ */
+let keyboardFocused = false;
+
 /** Describe where a key event landed, for the routing rules. */
 function keyTarget(target: EventTarget | null): KeyTarget {
   // Anything that is not an HTML element — the window, the document, an SVG
@@ -52,7 +60,10 @@ function keyTarget(target: EventTarget | null): KeyTarget {
     target === document.body ||
     target === document.documentElement ||
     target instanceof HTMLCanvasElement;
-  return page ? 'page' : 'control';
+  if (page) {
+    return 'page';
+  }
+  return keyboardFocused ? 'pressable' : 'control';
 }
 
 /** Route one key press to the camera keys or a shortcut, or leave it to the page. */
@@ -92,6 +103,12 @@ export function installKeyboard(deps: KeyboardDeps): void {
 
   window.addEventListener('keydown', (ev) => {
     onKeyDown(ev, deps);
+  });
+
+  // The browser's own call on whether focus came from the keyboard, the same
+  // one that decides whether the focus ring is drawn, taken as focus lands.
+  window.addEventListener('focusin', (ev) => {
+    keyboardFocused = ev.target instanceof Element && ev.target.matches(':focus-visible');
   });
 
   window.addEventListener('keyup', (ev) => {
