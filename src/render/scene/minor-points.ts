@@ -56,7 +56,6 @@ export class MinorPointsLayer {
       return;
     }
 
-    const camera = this.state.camera;
     for (let i = 0; i < this.minorBodies.length; i++) {
       const body = this.minorBodies[i];
       // Absolute scene coordinates; the world group applies the origin shift.
@@ -66,7 +65,6 @@ export class MinorPointsLayer {
       // Hide the point when the body has been promoted to a real sphere.
       this.minorSizes[i] = promoted.has(body.key) ? 0 : 1;
     }
-    void camera;
     points.geometry.getAttribute('position').needsUpdate = true;
     points.geometry.getAttribute('aSize').needsUpdate = true;
 

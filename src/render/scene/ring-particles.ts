@@ -145,11 +145,7 @@ export class RingParticleLayer {
    * smooth surface, and swapping in a few thousand boulders would misrepresent
    * it as gravel.
    */
-  update(
-    scale: ScaleModel,
-    sunSceneRadius: number,
-    visuals: ReadonlyMap<string, BodyVisual>,
-  ): void {
+  update(scale: ScaleModel, visuals: ReadonlyMap<string, BodyVisual>): void {
     const mesh = this.ringParticles;
     const material = this.ringParticleMaterial;
     const camera = this.state.camera;
@@ -183,7 +179,6 @@ export class RingParticleLayer {
     mesh.visible = true;
     this.seatPatch(mesh, material, body, ring, scale, camera);
     this.shadePatch(material, body, ring, scale);
-    void sunSceneRadius;
   }
 
   /** The textured ring closest to the camera, and how far away it is in scene units. */

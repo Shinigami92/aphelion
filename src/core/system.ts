@@ -171,7 +171,7 @@ export class SolarSystem {
     }
 
     addSatellites(this);
-    addMinorPlanets(this, this.sun, smallByName);
+    addMinorPlanets(this, this.sun);
     addLagrangePoints(this, this.sun);
 
     // Depth-first ordering guarantees a parent is solved before its children.

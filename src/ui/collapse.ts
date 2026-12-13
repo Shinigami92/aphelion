@@ -147,9 +147,9 @@ class CollapsiblePanel implements Collapsible {
 
     this.panel.style.height = `${from}px`;
     this.panel.classList.add('is-animating');
-    // Settle the layout at the starting height, so that is where the transition
-    // begins.
-    void this.panel.offsetHeight;
+    // Reading the layout settles it at the starting height, so that is where the
+    // transition begins.
+    this.panel.getBoundingClientRect();
 
     this.panel.classList.toggle('is-collapsed', collapsed);
     this.panel.style.height = `${to}px`;

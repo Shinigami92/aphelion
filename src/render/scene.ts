@@ -233,7 +233,7 @@ export class SceneView {
     }
 
     this.ringParticles.advanceClocks(system.jdTT, dt);
-    this.ringParticles.update(scale, sunSceneRadius, this.visuals);
+    this.ringParticles.update(scale, this.visuals);
     this.promotions.update(scale, sunSceneRadius, this.minorPoints.minorBodies, this.visualContext);
     this.minorPoints.update(this.promotions.promoted);
     this.swarms.update(system, scale);

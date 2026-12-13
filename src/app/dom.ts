@@ -9,8 +9,11 @@ export function need(id: string): HTMLElement;
 export function need<T extends HTMLElement>(id: string, type: new () => T): T;
 export function need(id: string, type: new () => HTMLElement = HTMLElement): HTMLElement {
   const node = document.getElementById(id);
-  if (!(node instanceof type)) {
+  if (node === null) {
     throw new Error(`missing element #${id}`);
+  }
+  if (!(node instanceof type)) {
+    throw new TypeError(`element #${id} is not a ${type.name}`);
   }
   return node;
 }

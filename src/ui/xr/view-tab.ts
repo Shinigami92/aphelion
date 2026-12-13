@@ -142,7 +142,7 @@ export function createViewTab(deps: ViewTabDeps): Tab {
   return {
     name: 'View',
     node,
-    refresh: () => {
+    refresh: (): void => {
       for (const button of buttons) {
         button.refresh();
       }

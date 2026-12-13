@@ -96,7 +96,7 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 42_000,
     color: [0.62, 0.56, 0.47],
     sizeScale: 1,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       for (let k = 0; k < 42_000; k++) {
         const a = sampleMainBeltAxis(rng);
         const e = Math.min(0.35, rayleigh(rng, 0.1));
@@ -122,7 +122,7 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 1_600,
     color: [0.68, 0.5, 0.38],
     sizeScale: 1.1,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       // 3:2 resonance with Jupiter.
       const aRes = JUPITER_A * Math.pow(2 / 3, 2 / 3);
       for (let k = 0; k < 1_600; k++) {
@@ -150,7 +150,7 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 4_200,
     color: [0.55, 0.44, 0.36],
     sizeScale: 1.15,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       generateTrojans(rng, w, color, 4_200, 60);
     },
   },
@@ -159,7 +159,7 @@ export const JUPITER_FAMILY: PopulationSpec[] = [
     count: 3_400,
     color: [0.55, 0.44, 0.36],
     sizeScale: 1.15,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       generateTrojans(rng, w, color, 3_400, -60);
     },
   },

@@ -16,7 +16,7 @@ export const KUIPER_BELT: PopulationSpec[] = [
     count: 4_000,
     color: [0.6, 0.5, 0.55],
     sizeScale: 1.25,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       const aRes = NEPTUNE_A * Math.pow(3 / 2, 2 / 3);
       for (let k = 0; k < 4_000; k++) {
         const a = gaussian(rng, aRes, 0.55);
@@ -43,7 +43,7 @@ export const KUIPER_BELT: PopulationSpec[] = [
     count: 9_000,
     color: [0.58, 0.62, 0.72],
     sizeScale: 1.3,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       for (let k = 0; k < 9_000; k++) {
         // The cold classicals are a dynamically pristine, thin disc.
         const a = gaussian(rng, 44.2, 2.2);
@@ -74,7 +74,7 @@ export const KUIPER_BELT: PopulationSpec[] = [
     count: 5_000,
     color: [0.66, 0.58, 0.6],
     sizeScale: 1.3,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       for (let k = 0; k < 5_000; k++) {
         const a = gaussian(rng, 44.5, 2.6);
         if (a < 39.5 || a > 48.5) {
@@ -104,7 +104,7 @@ export const KUIPER_BELT: PopulationSpec[] = [
     count: 900,
     color: [0.6, 0.55, 0.62],
     sizeScale: 1.3,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       const aRes = NEPTUNE_A * Math.pow(2, 2 / 3);
       for (let k = 0; k < 900; k++) {
         const a = gaussian(rng, aRes, 0.5);
@@ -131,7 +131,7 @@ export const KUIPER_BELT: PopulationSpec[] = [
     count: 4_500,
     color: [0.5, 0.52, 0.6],
     sizeScale: 1.35,
-    generate: (rng, w, color) => {
+    generate: (rng, w, color): void => {
       for (let k = 0; k < 4_500; k++) {
         // Steeply falling in a, reaching well past 100 AU.
         const a = 48 + Math.pow(rng(), 2.4) * 210;
