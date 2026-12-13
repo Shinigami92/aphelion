@@ -11,7 +11,9 @@
         "1680,1000",
         "--isolated",
         "--output-dir",
-        ".playwright-mcp"
+        ".playwright-mcp",
+        "--config",
+        "playwright-mcp.config.json"
       ]
     }
   }
