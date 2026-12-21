@@ -54,8 +54,8 @@
     "three": "0.187.0"
   },
   "devDependencies": {
-    "@playwright/mcp": "0.0.87",
-    "@playwright/test": "1.66.0",
+    "@playwright/mcp": "0.0.88",
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@types/three": "0.187.0",
     "@vitest/coverage-v8": "5.1.2",
